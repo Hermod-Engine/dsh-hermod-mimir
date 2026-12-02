@@ -36,7 +36,9 @@ B 级记录必须能落到明确的 `stage.field` 才会成为候选；映射不
 
 | 错误码 | stage.field |
 |---|---|
-| `KICAD_MISSING`, `KICAD_EXPORT_FAILED` | `electrical.netlist` |
+| `KICAD_MISSING`, `KICAD_EXPORT_FAILED`, `ERC_ERROR`, `ERC_FAILED`, `DRC_ERROR`, `DRC_FAILED`, `DRC_UNCONNECTED`, `DRC_SCHEMATIC_PARITY` | `electrical.netlist` |
+| `STRESS_LIMIT_EXCEEDED`, `DEFLECTION_LIMIT_EXCEEDED` | `mechanical.enclosure` |
+| `THERMAL_LIMIT_EXCEEDED` | `cross_domain.interfaces` |
 | `CADQUERY_MISSING` | `mechanical.enclosure` |
 | `MISSING_REF`, `DUPLICATE_REF`, `MISSING_MPN`, `INVALID_QUANTITY` | `sourcing.components` |
 | `OUT_OF_ENCLOSURE`, `ENCLOSURE_OVERLAP`, `COMPONENT_OVERLAP`, `CLEARANCE_VIOLATION`, `INVALID_GEOMETRY` | `mechanical.enclosure` |
