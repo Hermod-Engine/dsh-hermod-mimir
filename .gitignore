@@ -4,3 +4,4 @@ coverage/
 .hermod/
 *.tsbuildinfo
 .DS_Store
+*.tgz
