@@ -29,4 +29,9 @@ Heimdall 生成决策节点时，Mimir 负责：
 
 ## 当前状态
 
-未开始。接口将在 Heimdall 的 `DecisionNode` 类型稳定后定义；不得在 Mimir 中复制 Heimdall 的契约类型，应通过包依赖引用。
+未开始。Heimdall 已在 Milestone 3 稳定导出 `DecisionNode`、`DecisionOption`、`DecisionResolution` 与风险热点类型；Kvasir 已开始写入 B 级 JSONL 留痕。Mimir 可以直接消费：
+
+- `dsh-hermod-heimdall` 的决策节点/解答类型（通过包依赖引用，不复制源码）；
+- Kvasir 的 `KvasirRecord` JSONL（`symptom` / `rootCause` / `countermeasure` / `refs`）。
+
+下一阶段应先做只读检索与推荐标记，再考虑晋升门禁。
