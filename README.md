@@ -1,37 +1,201 @@
 # dsh-hermod-mimir
 
-Hermod 知识库与分档服务。负责 S/A/P/B 分档、检索、推荐权重计算与晋升门禁。
+Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B1 + M5-A）包含：
 
-## 分档语义
+1. 从**工程师策展的 S/A 知识**中为 CCS 决策节点推荐选项；
+2. **只读检索** Kvasir 的 B 级 JSONL 留痕，支持全文与结构化过滤（stage / field / 错误码 / executor / tool），并显式标记 `promotionRequired: true`；
+3. **确定性的 B → P 晋升**（重复次数 + 证据强度分档），以及 **P → A / Rejected 人工审核**。
 
-| 档位 | 含义 | 用途 |
+铁律：**P 级条目永远不参与推荐**；只有人工批准为 `A` 的晋升条目才会进入推荐池。B 级留痕本身也从不直接推荐。
+
+## 架构
+
+- **服务**：`ctx.provide('hermodKnowledge', MimirService)`，Heimdall 通过 `ctx.get('hermodKnowledge')` 按需调用。
+- **S/A 知识**：`knowledge/seed.json`，字段包含 `tier`（仅 `S` / `A`）、`stage`、`field`、`optionId`、`confidence`、`basis`。
+- **B 级留痕**：读取 Kvasir 的 JSONL，只做检索、晋升候选扫描与展示。
+- **晋升存储**：`$DSH_HOME/mimir-promotions.json`（无 `DSH_HOME` 时 `.hermod/mimir-promotions.json`），原子写入（tmp + rename）。
+- **无跨仓库源码依赖**：推荐请求/结果是纯 JSON，Heimdall 只认结构，不 import Mimir 类型。
+
+## 知识飞轮
+
+```text
+Kvasir B 级留痕
+   │  deriveTarget：错误码 → stage.field（确定性映射）
+   │  阈值：occurrences >= minOccurrences 且 distinctDays >= minDistinctDays
+   │  证据强度：low / medium / high（见下表）
+   ▼
+P 级（已晋升，待人工审核；不可推荐）
+   │  mimir_review_promotion(decision = approve | reject)
+   ▼
+A 级（可推荐）  /  Rejected（永久不可推荐）
+```
+
+### 确定性映射
+
+B 级记录必须能落到明确的 `stage.field` 才会成为候选；映射不出目标的组会被跳过并给出原因，不做猜测。
+
+| 错误码 | stage.field |
+|---|---|
+| `KICAD_MISSING`, `KICAD_EXPORT_FAILED` | `electrical.netlist` |
+| `CADQUERY_MISSING` | `mechanical.enclosure` |
+| `MISSING_REF`, `DUPLICATE_REF`, `MISSING_MPN`, `INVALID_QUANTITY` | `sourcing.components` |
+| `OUT_OF_ENCLOSURE`, `ENCLOSURE_OVERLAP`, `COMPONENT_OVERLAP`, `CLEARANCE_VIOLATION`, `INVALID_GEOMETRY` | `mechanical.enclosure` |
+| 画布 `unresolved:<field>` 证据 | `refs.stage` + 该字段 |
+
+### 证据强度（confidence）
+
+阈值随配置缩放，规则完全确定、可解释：
+
+| 等级 | 条件 |
+|---|---|
+| `high` | `occurrences >= minOccurrences × 3` 且 `distinctDays >= max(3, minDistinctDays)` |
+| `medium` | `occurrences >= minOccurrences × 2` 或 `distinctDays >= max(3, minDistinctDays)` |
+| `low` | 仅满足最低晋升阈值 |
+
+候选的 `basis` 会写入命中的规则与去重后的来源工具数，便于人工审核时判断证据质量。
+
+### 晋升条目结构
+
+```json
+{
+  "id": "pm_bdb375dd47fe",
+  "tier": "P | A | Rejected",
+  "key": "electrical.netlist:KICAD_MISSING",
+  "stage": "electrical",
+  "field": "netlist",
+  "optionId": "manual_supply",
+  "confidence": "low",
+  "basis": ["Promoted from 3 B-tier trace(s) across 3 day(s)."],
+  "symptom": "...",
+  "rootCause": "...",
+  "countermeasure": "...",
+  "occurrences": 3,
+  "distinctDays": 3,
+  "sourceTraceIds": ["kv_1", "kv_2", "kv_3"],
+  "firstSeenAt": "...",
+  "lastSeenAt": "...",
+  "promotedAt": "...",
+  "reviewedAt": "...",
+  "reviewedBy": "...",
+  "approvedAt": "...",
+  "approvedBy": "..."
+}
+```
+
+`id` 由 `key` 的 SHA-1 派生，同一目标+错误码只会有一条晋升记录；重复执行晋升是幂等的。
+
+## 工具
+
+| 工具 | 作用 |
+|---|---|
+| `mimir_recommend_decision` | 按 stage + field + 候选选项返回 S/A 推荐（`found=false` 表示无匹配） |
+| `mimir_search_traces` | 只读检索 Kvasir B 级留痕；支持 `text` / `stage` / `field` / `code` / `executor` / `tool`，结果 `promotionRequired=true` |
+| `mimir_knowledge_stats` | 统计策展 S/A、晋升 P/A/Rejected、可读 B 级留痕数量 |
+| `mimir_promotion_candidates` | 扫描 B 级留痕，返回晋升候选与被跳过组（只读） |
+| `mimir_promote_candidates` | 将候选写入晋升存储，tier = `P` |
+| `mimir_list_promotions` | 按 tier 列出晋升条目 |
+| `mimir_review_promotion` | 人工审核 P：`approve` → `A`，`reject` → `Rejected` |
+
+`mimir_promotion_candidates` / `mimir_promote_candidates` 支持临时覆盖 `minOccurrences`、`minDistinctDays`。
+
+## 推荐规则
+
+1. 只匹配 `stage + field`（`stage: "*"` 可作通配）；
+2. 候选池 = 策展 `S`/`A` 条目 + 晋升存储中 tier 为 `A` 的条目；`P` 与 `Rejected` 永不参与；
+3. `optionId` 必须出现在决策节点提供的选项中；
+4. 排序：`S` 优先于 `A`，再按 `confidence`（high → medium → low），最后按 id；
+5. 返回 `recommendedOptionId`、`confidence`、`tier`、`basis`、`libraryVersion`。
+
+`libraryVersion` 形如 `mimir-seed@0.1.0+A-promotions:1`，可直接追溯推荐是否受晋升知识影响。
+
+Heimdall 在生成决策节点后调用该服务，把结果写入：
+
+```ts
+interface DecisionNode {
+  recommendedOptionId?: string
+  recommendationBasis?: string[]
+  recommendationTier?: 'S' | 'A'
+}
+```
+
+Mimir 未挂载或调用失败时，门禁照常工作，不产生推荐。
+
+## 结构化检索
+
+`mimir_search_traces` 的过滤条件全部 AND：
+
+| 参数 | 语义 |
+|---|---|
+| `text` | 在 symptom / rootCause / countermeasure / evidence 中做大小写不敏感子串匹配 |
+| `stage` / `field` / `code` | 按 `deriveTarget` 的确定性映射匹配；无目标的留痕不会命中 |
+| `executor` / `tool` | 精确匹配 `refs.executor` / `refs.tool` |
+
+命中记录会附带 `target: { stage, field, code }`，与晋升扫描共用同一套映射，避免“检索看到的分类”和“晋升使用的分类”不一致。`scanned` 始终是实际扫描的 JSONL 行数，便于发现损坏行。
+
+## 服务契约
+
+```ts
+interface RecommendationRequest {
+  stage: string
+  field: string
+  evidence?: string
+  options: { id: string; label: string }[]
+}
+
+interface RecommendationResult {
+  recommendedOptionId: string
+  confidence: 'low' | 'medium' | 'high'
+  tier: 'S' | 'A'
+  basis: string[]
+  libraryVersion: string
+}
+```
+
+## 配置
+
+| 字段 | 默认值 | 说明 |
 |---|---|---|
-| S | 经过多次验证的权威知识 | 可直接作为决策节点推荐 |
-| A | 已验证的可靠知识 | 可作为推荐候选，需标注来源 |
-| P | 待验证的候选知识 | 只作为提示，不参与推荐 |
-| B | 事件留痕与蒸馏原料 | 由 Kvasir 写入，等待晋升评审 |
+| `knowledgePath` | 包内 `knowledge/seed.json` | 策展 S/A 知识文件 |
+| `tracePaths` | `$DSH_HOME/kvasir-traces.jsonl`（无则 `.hermod/kvasir-traces.jsonl`） | 只读检索的 Kvasir 文件 |
+| `maxTraceRecords` | `200` | 单次检索上限 |
+| `promotionPath` | `$DSH_HOME/mimir-promotions.json`（无则 `.hermod/mimir-promotions.json`） | 晋升存储文件 |
+| `minOccurrences` | `3` | 晋升所需最少 B 级出现次数 |
+| `minDistinctDays` | `1` | 晋升所需最少跨天数 |
 
-## 与 CCS 的集成
+## 开发
 
-Heimdall 生成决策节点时，Mimir 负责：
+```sh
+cd dsh-hermod-mimir
+pnpm install
+pnpm typecheck
+pnpm test
+pnpm build
+```
 
-1. 为节点提供 2-4 个候选选项；
-2. 基于 S/A 级历史知识标记 `recommendedOptionId`；
-3. 返回推荐依据，写入决策节点证据摘要。
+测试覆盖：S/A 推荐、选项不匹配、未知字段、B 级全文/结构化检索（stage/field/code/executor/tool 及 AND 组合）、`promotionRequired`、统计、非法知识文件、只读工具的 DSH 执行链路，3 次重复失败 → 候选 → P（不可推荐）→ 幂等 → 批准 A（可推荐）→ 拒绝 Rejected、阈值不足与无目标组跳过、low/medium/high 证据强度分档，以及四个晋升工具的 DSH 执行链路。
 
-第一阶段只做**检索 + 推荐标记**，不实现复杂晋升算法。
+## 本地挂载到 DSH
 
-## 数据来源
+```yaml
+- insert:
+    - id: hermod-mimir
+      name: '/absolute/path/to/dsh-hermod-mimir/lib/index.js'
+      config:
+        tracePaths:
+          - '/tmp/dsh-test/kvasir-traces.jsonl'
+        promotionPath: '/tmp/dsh-test/mimir-promotions.json'
+```
 
-- Kvasir 写入的 B 级“症状 → 根因 → 对策”三元组；
-- 工程师对决策节点的最终选择与覆盖文本；
-- 执行器（Thor/Magni）的结构化失败证据。
+## 已验证的跨插件链路
 
-## 当前状态
+真实 DSH 进程（`dsh@0.2.2-rc.5`）中：
 
-未开始。Heimdall 已在 Milestone 3 稳定导出 `DecisionNode`、`DecisionOption`、`DecisionResolution` 与风险热点类型；Kvasir 已开始写入 B 级 JSONL 留痕。Mimir 可以直接消费：
+- M4-A：Heimdall 阻断 `sourcing` → Mimir 为 `powerBudget` 返回 `manual_supply`（tier A）；Kvasir 写入 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired=true`。
+- M4-B1：空知识库 + 3 条跨天 `KICAD_MISSING` 留痕 → `mimir_promotion_candidates` 返回 `electrical.netlist:KICAD_MISSING`（3 次 / 3 天）→ 晋升为 P 后推荐仍 `found=false` → 人工批准为 A → 推荐 `found=true`、tier A、`libraryVersion=b1-e2e@0.1.0+A-promotions:1` → Heimdall 的 `electrical` 决策节点自动带上同一推荐；晋升文件落盘符合 `mimir-promotions@1`。
+- M5-A：同一条留痕分别按 `code=KICAD_MISSING`、`stage=electrical`、`field=netlist`、`tool=thor_export_step` 精确命中，`executor=magni` 与冲突组合返回 0；命中记录附带一致的 `target`，晋升候选 `confidence=medium` 且 `basis` 写明证据强度规则。
 
-- `dsh-hermod-heimdall` 的决策节点/解答类型（通过包依赖引用，不复制源码）；
-- Kvasir 的 `KvasirRecord` JSONL（`symptom` / `rootCause` / `countermeasure` / `refs`）。
+## 后续
 
-下一阶段应先做只读检索与推荐标记，再考虑晋升门禁。
+- 晋升候选加入工具链成功/失败组合的交叉证据（当前只按失败留痕统计）；
+- 将 S/A 知识与晋升记录迁移到可版本化的知识包；
+- 真实 KiCad/CadQuery 工具链接入后，用真实错误码扩充映射表。

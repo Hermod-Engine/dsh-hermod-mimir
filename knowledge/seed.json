@@ -1,0 +1,84 @@
+{
+  "version": "mimir-seed@0.1.0",
+  "entries": [
+    {
+      "id": "kb-components",
+      "tier": "S",
+      "stage": "sourcing",
+      "field": "components",
+      "optionId": "manual_supply",
+      "confidence": "high",
+      "basis": [
+        "A complete BOM is the input to Thor BOM lint and Magni keep-out checks.",
+        "Supplying the component list avoids a downstream rework cycle."
+      ]
+    },
+    {
+      "id": "kb-power-budget",
+      "tier": "A",
+      "stage": "sourcing",
+      "field": "powerBudget",
+      "optionId": "manual_supply",
+      "confidence": "high",
+      "basis": [
+        "Power budget must be explicit before Thor environment and electrical checks."
+      ]
+    },
+    {
+      "id": "kb-netlist",
+      "tier": "A",
+      "stage": "electrical",
+      "field": "netlist",
+      "optionId": "manual_supply",
+      "confidence": "medium",
+      "basis": ["Netlist presence is required for ERC and STEP export."]
+    },
+    {
+      "id": "kb-bom",
+      "tier": "A",
+      "stage": "electrical",
+      "field": "bom",
+      "optionId": "manual_supply",
+      "confidence": "medium",
+      "basis": ["BOM is required for procurement and BOM lint."]
+    },
+    {
+      "id": "kb-enclosure",
+      "tier": "A",
+      "stage": "mechanical",
+      "field": "enclosure",
+      "optionId": "manual_supply",
+      "confidence": "high",
+      "basis": [
+        "Enclosure interior and obstacles drive the Magni interference check."
+      ]
+    },
+    {
+      "id": "kb-mounting",
+      "tier": "A",
+      "stage": "mechanical",
+      "field": "mounting",
+      "optionId": "manual_supply",
+      "confidence": "medium",
+      "basis": ["Mounting geometry is required for keep-out and clearance checks."]
+    },
+    {
+      "id": "kb-interfaces",
+      "tier": "A",
+      "stage": "cross_domain",
+      "field": "interfaces",
+      "optionId": "manual_supply",
+      "confidence": "medium",
+      "basis": ["Cross-domain interfaces link electrical connectors to mechanical keep-outs."]
+    },
+    {
+      "id": "kb-findings",
+      "tier": "A",
+      "stage": "debug",
+      "field": "findings",
+      "optionId": "manual_supply",
+      "confidence": "medium",
+      "basis": ["Findings are required before reflux traces can be distilled."]
+    }
+  ]
+}
