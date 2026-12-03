@@ -245,12 +245,15 @@ export function deriveTarget(
   }
 
   if (record.refs.action !== undefined) {
-    const field = record.evidence
-      .find((item) => item.startsWith('unresolved:'))
-      ?.slice('unresolved:'.length)
+    const field =
+      record.refs.field ??
+      record.evidence
+        .find((item) => item.startsWith('unresolved:'))
+        ?.slice('unresolved:'.length)
     const stage = record.refs.stage
     if (field === undefined || stage === undefined) return undefined
-    return { code: `CANVAS_${record.refs.action.toUpperCase()}`, stage, field }
+    const action = record.refs.action.toUpperCase().replace(/[^A-Z0-9]+/g, '_')
+    return { code: `CANVAS_${action}`, stage, field }
   }
 
   return undefined

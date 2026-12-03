@@ -161,6 +161,49 @@ describe('KnowledgeBase', () => {
     expect(kb.searchTraces({ code: 'UNKNOWN', limit: 10 }).records).toHaveLength(0)
   })
 
+  it('targets resolved canvas decisions through refs.field', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mimir-'))
+    const tracePath = join(dir, 'traces.jsonl')
+    writeFileSync(
+      tracePath,
+      `${JSON.stringify({
+        id: 'kv_canvas_1',
+        at: '2026-12-03T02:00:00.000Z',
+        tier: 'B',
+        source: 'canvas',
+        symptom: 'Decision dn_1 answered on canvas cv_1: manual_supply.',
+        rootCause: '字段 powerBudget 缺失或为空。',
+        countermeasure: 'Re-run the stage gate to validate field powerBudget.',
+        evidence: ['state=Draft', 'revision=3', 'resolved:powerBudget=manual_supply'],
+        refs: {
+          canvasId: 'cv_1',
+          action: 'decision-resolved',
+          stage: 'sourcing',
+          state: 'Draft',
+          nodeId: 'dn_1',
+          field: 'powerBudget',
+          optionId: 'manual_supply',
+        },
+      })}\n`,
+      'utf8',
+    )
+
+    const kb = new KnowledgeBase(makeConfig({ tracePaths: [tracePath] }))
+    const result = kb.searchTraces({
+      stage: 'sourcing',
+      field: 'powerBudget',
+      code: 'CANVAS_DECISION_RESOLVED',
+      limit: 10,
+    })
+
+    expect(result.records).toHaveLength(1)
+    expect(result.records[0]?.target).toEqual({
+      stage: 'sourcing',
+      field: 'powerBudget',
+      code: 'CANVAS_DECISION_RESOLVED',
+    })
+  })
+
   it('reports tier counts and trace counts', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mimir-'))
     const tracePath = join(dir, 'traces.jsonl')
