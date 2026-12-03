@@ -206,6 +206,43 @@ describe('KnowledgeBase', () => {
     })
   })
 
+  it('derives a debug target from a confirmed debug trace', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mimir-debug-'))
+    const tracePath = join(dir, 'traces.jsonl')
+    writeFileSync(
+      tracePath,
+      `${JSON.stringify({
+        id: 'kv_debug',
+        at: '2026-12-03T00:10:00.000Z',
+        tier: 'B',
+        source: 'canvas',
+        symptom: 'USB 供电不稳',
+        rootCause: '量测供电电压、纹波与地回路',
+        countermeasure: '示波器测得 5.02V',
+        evidence: ['debug:dbg_1'],
+        refs: {
+          canvasId: 'cv_1',
+          action: 'debug-confirmed',
+          stage: 'debug',
+          state: 'Draft',
+          caseId: 'dbg_1',
+          field: 'debug.confirmed',
+          candidateCardIds: 'dc_power,dc_mcu',
+        },
+      })}\n`,
+      'utf8',
+    )
+
+    const kb = new KnowledgeBase(makeConfig({ tracePaths: [tracePath] }))
+    const result = kb.searchTraces({ code: 'CANVAS_DEBUG_CONFIRMED', limit: 10 })
+    expect(result.records).toHaveLength(1)
+    expect(result.records[0]?.target).toEqual({
+      stage: 'debug',
+      field: 'debug.confirmed',
+      code: 'CANVAS_DEBUG_CONFIRMED',
+    })
+  })
+
   it('reports tier counts and trace counts', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mimir-'))
     const tracePath = join(dir, 'traces.jsonl')

@@ -150,7 +150,7 @@ Mimir 未挂载或调用失败时，门禁照常工作，不产生推荐。
 
 命中记录会附带 `target: { stage, field, code }`，与晋升扫描共用同一套映射，避免“检索看到的分类”和“晋升使用的分类”不一致。`scanned` 始终是实际扫描的 JSONL 行数，便于发现损坏行。
 
-画布留痕的目标推导：带 `refs.action` 的记录优先使用 `refs.field`，否则回退到 `unresolved:<field>` 证据；因此 Kvasir 的 `decision-resolved` 记录会映射为 `CANVAS_DECISION_RESOLVED`（`refs.action` 中的连字符归一为下划线），可按 `stage` / `field` 精确检索并参与晋升扫描。
+画布留痕的目标推导：带 `refs.action` 的记录优先使用 `refs.field`，否则回退到 `unresolved:<field>` 证据；因此 Kvasir 的 `decision-resolved` 记录会映射为 `CANVAS_DECISION_RESOLVED`（`refs.action` 中的连字符归一为下划线），可按 `stage` / `field` 精确检索并参与晋升扫描。调试留痕同理：`debug-confirmed` 记录带 `refs.field=debug.confirmed`，映射为 `CANVAS_DEBUG_CONFIRMED`（`stage=debug`），可用 `field=debug.confirmed` 精确检索。
 
 ## 服务契约
 
