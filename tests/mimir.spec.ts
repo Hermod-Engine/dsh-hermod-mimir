@@ -249,9 +249,9 @@ describe('KnowledgeBase', () => {
     writeFileSync(tracePath, `${traceLine()}\n${traceLine({ id: 'kv_2' })}\n`, 'utf8')
 
     const stats = new KnowledgeBase(makeConfig({ tracePaths: [tracePath] })).stats()
-    expect(stats.version).toBe('mimir-seed@0.1.0')
-    expect(stats.entriesByTier.S).toBe(1)
-    expect(stats.entriesByTier.A).toBe(7)
+    expect(stats.version).toBe('mimir-seed@0.2.0')
+    expect(stats.entriesByTier.S).toBe(2)
+    expect(stats.entriesByTier.A).toBe(9)
     expect(stats.traceCount).toBe(2)
   })
 
@@ -542,8 +542,8 @@ describe('Mimir tools', () => {
       entriesByTier: { S: number; A: number }
       traceCount: number
     }
-    expect(stats.entriesByTier.S).toBe(1)
-    expect(stats.entriesByTier.A).toBe(7)
+    expect(stats.entriesByTier.S).toBe(2)
+    expect(stats.entriesByTier.A).toBe(9)
     expect(stats.traceCount).toBe(1)
     expect((stats as { promotions?: { P: number } }).promotions?.P).toBe(0)
   })

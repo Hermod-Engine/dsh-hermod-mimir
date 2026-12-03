@@ -1,5 +1,5 @@
 {
-  "version": "mimir-candidates@1",
+  "version": "mimir-candidates@2",
   "candidates": [
     {
       "id": "lcsc_C2913203",
@@ -151,6 +151,7 @@
         "package": "SMD-16"
       },
       "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "VBUS" },
         { "id": "power-out", "kind": "power", "direction": "out", "label": "VBUS" },
         { "id": "usb", "kind": "data", "direction": "bidir", "label": "USB" }
       ],
@@ -231,7 +232,7 @@
       },
       "ports": [
         { "id": "power-in", "kind": "power", "direction": "in", "label": "USB 5V" },
-        { "id": "battery-out", "kind": "power", "direction": "out", "label": "BAT" }
+        { "id": "power-out", "kind": "power", "direction": "out", "label": "BAT" }
       ],
       "offers": [
         {
@@ -256,6 +257,466 @@
       "tier": "A",
       "confidence": "medium",
       "source": "lcsc"
+    },
+    {
+      "id": "local_DC-005",
+      "mpn": "DC-005",
+      "manufacturer": "Generic",
+      "description": "5.5 x 2.1 mm DC barrel jack, through-hole",
+      "selectionTypes": ["power.input"],
+      "attributes": {
+        "voltageMax": 24,
+        "currentMax": 3,
+        "connector": "5.5x2.1mm",
+        "package": "THT"
+      },
+      "ports": [
+        { "id": "power-out", "kind": "power", "direction": "out", "label": "VIN" }
+      ],
+      "offers": [
+        {
+          "supplier": "本地库存",
+          "sku": "DC-005",
+          "stock": 50,
+          "moq": 1,
+          "leadTimeDays": 0,
+          "unitPrice": 1.5,
+          "currency": "CNY",
+          "retrievedAt": "2026-12-04T00:00:00.000Z"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "manual",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "Hermod 内测种子数据",
+          "note": "通用件参数为保守典型值，未同步实时库存。"
+        }
+      ],
+      "tier": "A",
+      "confidence": "low",
+      "source": "manual"
+    },
+    {
+      "id": "local_TPS22918",
+      "mpn": "TPS22918",
+      "manufacturer": "Texas Instruments",
+      "description": "5.5V 2A load switch with adjustable rise time",
+      "selectionTypes": ["power.distribution"],
+      "attributes": {
+        "voltageOut": 5.5,
+        "currentMax": 2,
+        "package": "SOT-23-6"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "VIN" },
+        { "id": "power-out", "kind": "power", "direction": "out", "label": "VOUT" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.ti.com/lit/ds/symlink/tps22918.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_TPS62130",
+      "mpn": "TPS62130",
+      "manufacturer": "Texas Instruments",
+      "description": "3A step-down converter, 3-17V input",
+      "selectionTypes": ["power.regulation", "power.distribution"],
+      "attributes": {
+        "voltageOut": 3.3,
+        "currentMax": 3,
+        "package": "VQFN-16"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "VIN" },
+        { "id": "power-out", "kind": "power", "direction": "out", "label": "3.3V" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.ti.com/lit/ds/symlink/tps62130.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_STM32MP157C",
+      "mpn": "STM32MP157C",
+      "manufacturer": "STMicroelectronics",
+      "description": "Dual Cortex-A7 + Cortex-M4 heterogeneous SoC",
+      "selectionTypes": ["compute.soc"],
+      "attributes": {
+        "voltageMin": 3.0,
+        "voltageMax": 3.6,
+        "interfaces": "I2C,UART,SPI,USB,GPIO",
+        "package": "LFBGA-448"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" },
+        { "id": "uart", "kind": "data", "direction": "bidir", "label": "UART" },
+        { "id": "usb", "kind": "data", "direction": "bidir", "label": "USB" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.st.com/resource/en/datasheet/stm32mp157c.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_BME280",
+      "mpn": "BME280",
+      "manufacturer": "Bosch Sensortec",
+      "description": "Temperature, humidity and pressure sensor, I2C/SPI",
+      "selectionTypes": ["sense.environment", "sense.humidity"],
+      "attributes": {
+        "voltageMin": 1.71,
+        "voltageMax": 3.6,
+        "interfaces": "I2C,SPI",
+        "package": "LGA-8"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_TMP117",
+      "mpn": "TMP117",
+      "manufacturer": "Texas Instruments",
+      "description": "High-accuracy digital temperature sensor, I2C",
+      "selectionTypes": ["sense.temperature", "sense.temperature.i2c"],
+      "attributes": {
+        "voltageMin": 1.8,
+        "voltageMax": 5.5,
+        "interfaces": "I2C",
+        "package": "WSON-6"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.ti.com/lit/ds/symlink/tmp117.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_DS18B20",
+      "mpn": "DS18B20",
+      "manufacturer": "Analog Devices",
+      "description": "1-Wire digital temperature sensor, TO-92",
+      "selectionTypes": ["sense.temperature"],
+      "attributes": {
+        "voltageMin": 3.0,
+        "voltageMax": 5.5,
+        "interfaces": "1-Wire",
+        "package": "TO-92"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "1-Wire" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/DS18B20.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_MPU6050",
+      "mpn": "MPU-6050",
+      "manufacturer": "TDK InvenSense",
+      "description": "Six-axis accelerometer and gyroscope, I2C",
+      "selectionTypes": ["sense.imu"],
+      "attributes": {
+        "voltageMin": 2.375,
+        "voltageMax": 3.46,
+        "interfaces": "I2C",
+        "package": "QFN-24"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_CH340C",
+      "mpn": "CH340C",
+      "manufacturer": "WCH",
+      "description": "USB to UART bridge, SOP-16",
+      "selectionTypes": ["interface.usb", "interface.uart"],
+      "attributes": {
+        "voltageMax": 5.5,
+        "interfaces": "USB2.0,UART",
+        "package": "SOP-16"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "5V" },
+        { "id": "usb", "kind": "data", "direction": "bidir", "label": "USB" },
+        { "id": "uart", "kind": "data", "direction": "bidir", "label": "UART" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.wch-ic.com/downloads/CH340DS1_PDF.html",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_TCA9548A",
+      "mpn": "TCA9548A",
+      "manufacturer": "Texas Instruments",
+      "description": "8-channel I2C multiplexer",
+      "selectionTypes": ["interface.i2c"],
+      "attributes": {
+        "voltageMin": 1.65,
+        "voltageMax": 5.5,
+        "interfaces": "I2C",
+        "package": "TSSOP-24"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.ti.com/lit/ds/symlink/tca9548a.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_SSD1306",
+      "mpn": "SSD1306-0.96-I2C",
+      "manufacturer": "Generic",
+      "description": "0.96 inch 128x64 OLED display module, I2C",
+      "selectionTypes": ["interface.display"],
+      "attributes": {
+        "voltageMin": 3.0,
+        "voltageMax": 3.6,
+        "interfaces": "I2C",
+        "package": "MODULE-4PIN"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_ENCLOSURE_120x80x30",
+      "mpn": "Enclosure-120x80x30",
+      "manufacturer": "Hermod Sample",
+      "description": "ABS enclosure, 120 x 80 x 30 mm, 2 mm wall",
+      "selectionTypes": ["mechanical.enclosure"],
+      "attributes": {
+        "dimensions": "120x80x30mm",
+        "material": "ABS",
+        "wallThickness": 2
+      },
+      "ports": [
+        { "id": "mech", "kind": "mechanical", "direction": "bidir", "label": "安装面" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "manual",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "Hermod 内测种子数据",
+          "note": "示例外壳尺寸，用于本机几何与干涉检查。"
+        }
+      ],
+      "tier": "A",
+      "confidence": "low",
+      "source": "manual"
+    },
+    {
+      "id": "local_M3_STANDOFF_KIT",
+      "mpn": "M3-Standoff-Kit",
+      "manufacturer": "Hermod Sample",
+      "description": "M3 brass standoff kit, 10 mm",
+      "selectionTypes": ["mechanical.mount"],
+      "attributes": {
+        "dimensions": "M3x10mm",
+        "material": "Brass",
+        "package": "KIT"
+      },
+      "ports": [
+        { "id": "mech", "kind": "mechanical", "direction": "bidir", "label": "安装面" }
+      ],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "manual",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "Hermod 内测种子数据",
+          "note": "装配件示例参数。"
+        }
+      ],
+      "tier": "A",
+      "confidence": "low",
+      "source": "manual"
+    },
+    {
+      "id": "local_M3x8_SHCS",
+      "mpn": "M3x8-SHCS",
+      "manufacturer": "Hermod Sample",
+      "description": "M3 x 8 mm stainless steel socket head cap screw",
+      "selectionTypes": ["mechanical.fastener"],
+      "attributes": {
+        "thread": "M3",
+        "length": 8,
+        "material": "Stainless Steel",
+        "package": "BAG-100"
+      },
+      "ports": [],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "manual",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "Hermod 内测种子数据",
+          "note": "紧固件示例参数。"
+        }
+      ],
+      "tier": "A",
+      "confidence": "low",
+      "source": "manual"
+    },
+    {
+      "id": "local_FW_ESP_IDF_APP",
+      "mpn": "ESP-IDF-App-Template",
+      "manufacturer": "Hermod Sample",
+      "description": "ESP-IDF application template for ESP32-S3",
+      "selectionTypes": ["firmware.application"],
+      "attributes": {
+        "language": "C",
+        "target": "esp32s3",
+        "framework": "ESP-IDF 5.x"
+      },
+      "ports": [],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "manual",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "Hermod 内测种子数据",
+          "note": "固件模板不参与采购；绑定后由固件清单检查验证。"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
+    },
+    {
+      "id": "local_FW_ESP_IDF_I2C",
+      "mpn": "ESP-IDF-I2C-Driver-Template",
+      "manufacturer": "Hermod Sample",
+      "description": "ESP-IDF I2C driver template for sensors and displays",
+      "selectionTypes": ["firmware.driver"],
+      "attributes": {
+        "language": "C",
+        "target": "esp32s3",
+        "interfaces": "I2C",
+        "framework": "ESP-IDF 5.x"
+      },
+      "ports": [],
+      "offers": [],
+      "evidence": [
+        {
+          "kind": "manual",
+          "retrievedAt": "2026-12-04T00:00:00.000Z",
+          "license": "Hermod 内测种子数据",
+          "note": "固件模板不参与采购；绑定后由固件清单检查验证。"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "manual"
     }
   ]
 }

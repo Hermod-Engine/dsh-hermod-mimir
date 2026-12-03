@@ -1,6 +1,41 @@
 {
-  "version": "mimir-seed@0.1.0",
+  "version": "mimir-seed@0.2.0",
   "entries": [
+    {
+      "id": "kb-title",
+      "tier": "S",
+      "stage": "proposal",
+      "field": "title",
+      "optionId": "manual_supply",
+      "confidence": "high",
+      "basis": [
+        "A concrete product title anchors every downstream card, artifact, and review.",
+        "Filling the field directly keeps the proposal inside the gate instead of deferring with risk."
+      ]
+    },
+    {
+      "id": "kb-use-case",
+      "tier": "A",
+      "stage": "proposal",
+      "field": "useCase",
+      "optionId": "manual_supply",
+      "confidence": "high",
+      "basis": [
+        "Use case determines sensing, interface, and enclosure requirements.",
+        "Supplying it avoids rework when the design tree is proposed."
+      ]
+    },
+    {
+      "id": "kb-constraints",
+      "tier": "A",
+      "stage": "proposal",
+      "field": "constraints",
+      "optionId": "manual_supply",
+      "confidence": "high",
+      "basis": [
+        "Explicit constraints are the deterministic input for selection hard constraints and mechanical checks."
+      ]
+    },
     {
       "id": "kb-components",
       "tier": "S",

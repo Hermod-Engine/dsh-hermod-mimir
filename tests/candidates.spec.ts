@@ -27,15 +27,50 @@ describe('candidate pool', () => {
     const refined = store().search({ selectionType: 'sense.temperature.i2c' })
     expect(refined.candidates.map((candidate) => candidate.mpn)).toEqual([
       'SHT40-AD1B-R2',
+      'DS18B20',
+      'TMP117',
     ])
 
     expect(selectionTypesCompatible('sensor.temperature', 'sensor.temperature.i2c')).toBe(true)
     expect(selectionTypesCompatible('sensor.temperature', 'sensor.humidity')).toBe(false)
   })
 
+  it('covers every built-in selection type for cold-start onboarding', () => {
+    const required = [
+      'power.input',
+      'power.protection',
+      'power.regulation',
+      'power.distribution',
+      'compute.mcu',
+      'compute.soc',
+      'sense.environment',
+      'sense.temperature',
+      'sense.temperature.i2c',
+      'sense.humidity',
+      'sense.imu',
+      'interface.usb',
+      'interface.uart',
+      'interface.i2c',
+      'interface.display',
+      'mechanical.enclosure',
+      'mechanical.mount',
+      'mechanical.fastener',
+      'firmware.application',
+      'firmware.driver',
+    ]
+    const pool = store()
+    for (const selectionType of required) {
+      const result = pool.search({ selectionType })
+      expect(result.count, selectionType).toBeGreaterThan(0)
+    }
+  })
+
   it('searches by text and exact MPN with a clamped limit', () => {
     const byText = store().search({ text: 'usb' })
-    expect(byText.candidates.map((candidate) => candidate.mpn)).toEqual(['TYPE-C-31-M-12'])
+    expect(byText.candidates.map((candidate) => candidate.mpn)).toEqual([
+      'TYPE-C-31-M-12',
+      'CH340C',
+    ])
 
     const byMpn = store().search({ mpn: 'rp2040' })
     expect(byMpn.count).toBe(1)

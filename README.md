@@ -12,10 +12,11 @@ Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B
 ## 架构
 
 - **服务**：`ctx.provide('hermodKnowledge', MimirService)`，Heimdall 通过 `ctx.get('hermodKnowledge')` 按需调用。
-- **S/A 知识**：`knowledge/seed.json`，字段包含 `tier`（仅 `S` / `A`）、`stage`、`field`、`optionId`、`confidence`、`basis`。
+- **S/A 知识**：`knowledge/seed.json`，字段包含 `tier`（仅 `S` / `A`）、`stage`、`field`、`optionId`、`confidence`、`basis`；冷启动种子共 11 条（S 2 / A 9），覆盖 proposal/sourcing/electrical/mechanical/cross_domain/debug 的缺字段决策。
 - **B 级留痕**：读取 Kvasir 的 JSONL，只做检索、晋升候选扫描与展示。
 - **晋升存储**：`$DSH_HOME/mimir-promotions.json`（无 `DSH_HOME` 时 `.hermod/mimir-promotions.json`），原子写入（tmp + rename）。
 - **候选池**：`knowledge/candidates.json` 为 LCSC 优先的本地缓存（`source: lcsc`），带 `selectionTypes`、属性、端口、报价与证据（URL/抓取时间/license）。`searchCandidates(query, contractBom)` 按选型类型（支持多级前缀匹配）、文本与 MPN 过滤；契约 BOM 行以 `source: contract-bom` 优先合并且按 MPN+厂商去重。Mimir 只提出候选与替代建议，不覆盖锁定 BOM。
+- **冷启动覆盖**：当前 22 个候选覆盖 Heimdall 全部 20 个内置选型类型（含机械件与固件模板）；新增候选以 `source: manual` + 明确 `evidence.note` 标注「内测种子数据，未同步实时库存」，不伪造供应商报价。
 - **无跨仓库源码依赖**：推荐请求/结果是纯 JSON，Heimdall 只认结构，不 import Mimir 类型。
 
 ## 知识飞轮
@@ -124,7 +125,7 @@ searchCandidates(
 4. 排序：`S` 优先于 `A`，再按 `confidence`（high → medium → low），最后按 id；
 5. 返回 `recommendedOptionId`、`confidence`、`tier`、`basis`、`libraryVersion`。
 
-`libraryVersion` 形如 `mimir-seed@0.1.0+A-promotions:1`，可直接追溯推荐是否受晋升知识影响。
+`libraryVersion` 形如 `mimir-seed@0.2.0+A-promotions:1`，可直接追溯推荐是否受晋升知识影响。
 
 Heimdall 在生成决策节点后调用该服务，把结果写入：
 
