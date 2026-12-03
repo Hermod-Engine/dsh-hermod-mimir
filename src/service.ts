@@ -1,4 +1,10 @@
 import type { Config } from './config.js'
+import {
+  CandidateStore,
+  type CandidateQuery,
+  type CandidateSearchResult,
+  type ContractBomRow,
+} from './candidates.js'
 import type {
   KnowledgeStats,
   PromotionEntry,
@@ -20,13 +26,23 @@ export const KNOWLEDGE_SERVICE = 'hermodKnowledge'
  */
 export class MimirService {
   readonly #knowledge: KnowledgeBase
+  readonly #candidates: CandidateStore
 
   constructor(config: Config) {
     this.#knowledge = new KnowledgeBase(config)
+    this.#candidates = new CandidateStore({ path: config.candidatePath })
   }
 
   loadKnowledge(): { version: string; entries: unknown[] } {
     return this.#knowledge.loadKnowledge()
+  }
+
+  /** Search the LCSC-first candidate cache and merge locked contract BOM rows. */
+  searchCandidates(
+    query: CandidateQuery,
+    contractBom: readonly ContractBomRow[] = [],
+  ): CandidateSearchResult {
+    return this.#candidates.search(query, contractBom)
   }
 
   recommend(request: RecommendationRequest): RecommendationResult | undefined {

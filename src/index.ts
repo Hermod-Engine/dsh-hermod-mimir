@@ -26,6 +26,23 @@ export { Config }
 export { KNOWLEDGE_SERVICE, MimirService } from './service.js'
 export { KnowledgeBase, MimirKnowledgeError } from './knowledge.js'
 export { MimirPromotionError, PromotionStore } from './promotions.js'
+export {
+  CandidateStore,
+  MimirCandidateError,
+  candidateFromBomRow,
+  isComponentCandidate,
+  selectionTypesCompatible,
+} from './candidates.js'
+export type {
+  CandidateEvidence,
+  CandidatePort,
+  CandidateQuery,
+  CandidateSearchResult,
+  CandidateSource,
+  ComponentCandidate,
+  ContractBomRow,
+  SupplierOffer,
+} from './candidates.js'
 export type { PromotionScanOptions, PromotionScanResult } from './promotions.js'
 export type {
   Confidence,
@@ -70,9 +87,10 @@ export function apply(ctx: Context, config: Config): void {
   ctx.tools.register(createReviewPromotionTool(deps))
 
   ctx.logger(name).info(
-    'registered 7 Mimir tools on service %s (knowledge=%s, traces=%s, promotions=%s)',
+    'registered 7 Mimir tools on service %s (knowledge=%s, candidates=%s, traces=%s, promotions=%s)',
     KNOWLEDGE_SERVICE,
     config.knowledgePath,
+    config.candidatePath,
     config.tracePaths.join(','),
     config.promotionPath,
   )

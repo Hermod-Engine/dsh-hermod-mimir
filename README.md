@@ -1,10 +1,11 @@
 # dsh-hermod-mimir
 
-Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B1 + M5-A）包含：
+Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B1 + M5-A + M14-A）包含：
 
 1. 从**工程师策展的 S/A 知识**中为 CCS 决策节点推荐选项；
 2. **只读检索** Kvasir 的 B 级 JSONL 留痕，支持全文与结构化过滤（stage / field / 错误码 / executor / tool），并显式标记 `promotionRequired: true`；
-3. **确定性的 B → P 晋升**（重复次数 + 证据强度分档），以及 **P → A / Rejected 人工审核**。
+3. **确定性的 B → P 晋升**（重复次数 + 证据强度分档），以及 **P → A / Rejected 人工审核**；
+4. **候选器件池**：LCSC 优先的本地缓存（`knowledge/candidates.json`）与契约 BOM 合并，供画布按选型类型检索、绑定主选型与替代料。
 
 铁律：**P 级条目永远不参与推荐**；只有人工批准为 `A` 的晋升条目才会进入推荐池。B 级留痕本身也从不直接推荐。
 
@@ -14,6 +15,7 @@ Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B
 - **S/A 知识**：`knowledge/seed.json`，字段包含 `tier`（仅 `S` / `A`）、`stage`、`field`、`optionId`、`confidence`、`basis`。
 - **B 级留痕**：读取 Kvasir 的 JSONL，只做检索、晋升候选扫描与展示。
 - **晋升存储**：`$DSH_HOME/mimir-promotions.json`（无 `DSH_HOME` 时 `.hermod/mimir-promotions.json`），原子写入（tmp + rename）。
+- **候选池**：`knowledge/candidates.json` 为 LCSC 优先的本地缓存（`source: lcsc`），带 `selectionTypes`、属性、端口、报价与证据（URL/抓取时间/license）。`searchCandidates(query, contractBom)` 按选型类型（支持多级前缀匹配）、文本与 MPN 过滤；契约 BOM 行以 `source: contract-bom` 优先合并且按 MPN+厂商去重。Mimir 只提出候选与替代建议，不覆盖锁定 BOM。
 - **无跨仓库源码依赖**：推荐请求/结果是纯 JSON，Heimdall 只认结构，不 import Mimir 类型。
 
 ## 知识飞轮
@@ -85,6 +87,20 @@ B 级记录必须能落到明确的 `stage.field` 才会成为候选；映射不
 ```
 
 `id` 由 `key` 的 SHA-1 派生，同一目标+错误码只会有一条晋升记录；重复执行晋升是幂等的。
+
+## 候选器件池
+
+```ts
+searchCandidates(
+  { selectionType?: string; text?: string; mpn?: string; limit?: number },
+  contractBom?: ContractBomRow[],
+): { candidates, count, contractBomRows, libraryVersion }
+```
+
+- **来源优先级**：契约 BOM（锁定）> LCSC 缓存 > 其他来源；同一 `MPN + manufacturer` 只保留一条。
+- **多级选型类型**：`sense.temperature` 与 `sense.temperature.i2c` 互为兼容（点分段前缀），支持用户后续细分类别。
+- **合规边界**：候选池只存结构化字段与来源引用，不保存整页论坛文本；论坛来源固定为 B/P 级，必须人工审核后才能进入 A。当前为本地缓存，实时立创同步需配置官方 API 凭证（P2-D）。
+- **输出**：候选带 `tier`/`confidence`/`source`/`offers`/`evidence`，画布只负责展示与绑定，不改变推荐门禁。
 
 ## 工具
 

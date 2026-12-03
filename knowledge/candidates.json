@@ -1,0 +1,261 @@
+{
+  "version": "mimir-candidates@1",
+  "candidates": [
+    {
+      "id": "lcsc_C2913203",
+      "mpn": "ESP32-S3-WROOM-1-N8R8",
+      "manufacturer": "Espressif",
+      "description": "Wi-Fi/BLE MCU module, 8 MB flash, 8 MB PSRAM",
+      "selectionTypes": ["compute.mcu"],
+      "attributes": {
+        "voltageMin": 3.0,
+        "voltageMax": 3.6,
+        "interfaces": "I2C,UART,SPI,GPIO",
+        "package": "SMD-41",
+        "temperatureMin": -40,
+        "temperatureMax": 85
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" },
+        { "id": "uart", "kind": "data", "direction": "bidir", "label": "UART" },
+        { "id": "gpio", "kind": "data", "direction": "bidir", "label": "GPIO" }
+      ],
+      "offers": [
+        {
+          "supplier": "LCSC",
+          "sku": "C2913203",
+          "stock": 1520,
+          "moq": 1,
+          "leadTimeDays": 3,
+          "unitPrice": 18.5,
+          "currency": "CNY",
+          "retrievedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+          "retrievedAt": "2026-12-01T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        },
+        {
+          "kind": "distributor",
+          "url": "https://www.lcsc.com/product-detail/C2913203.html",
+          "retrievedAt": "2026-12-01T00:00:00.000Z",
+          "license": "LCSC 公开商品页",
+          "note": "示例缓存，需同步实时库存"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "lcsc"
+    },
+    {
+      "id": "lcsc_C2040",
+      "mpn": "RP2040",
+      "manufacturer": "Raspberry Pi",
+      "description": "Dual-core Cortex-M0+ MCU, 264 KB SRAM",
+      "selectionTypes": ["compute.mcu"],
+      "attributes": {
+        "voltageMin": 3.0,
+        "voltageMax": 3.6,
+        "interfaces": "I2C,UART,SPI,GPIO",
+        "package": "QFN-56",
+        "temperatureMin": -20,
+        "temperatureMax": 85
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" },
+        { "id": "uart", "kind": "data", "direction": "bidir", "label": "UART" },
+        { "id": "gpio", "kind": "data", "direction": "bidir", "label": "GPIO" }
+      ],
+      "offers": [
+        {
+          "supplier": "LCSC",
+          "sku": "C2040",
+          "stock": 810,
+          "moq": 1,
+          "leadTimeDays": 5,
+          "unitPrice": 6.8,
+          "currency": "CNY",
+          "retrievedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+          "retrievedAt": "2026-12-01T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "lcsc"
+    },
+    {
+      "id": "lcsc_C2909890",
+      "mpn": "SHT40-AD1B-R2",
+      "manufacturer": "Sensirion",
+      "description": "High-accuracy temperature and humidity sensor, I2C",
+      "selectionTypes": ["sense.temperature", "sense.humidity", "sense.environment"],
+      "attributes": {
+        "voltageMin": 1.08,
+        "voltageMax": 3.6,
+        "interfaces": "I2C",
+        "package": "DFN-4",
+        "temperatureMin": -40,
+        "temperatureMax": 125
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "3.3V" },
+        { "id": "i2c", "kind": "data", "direction": "bidir", "label": "I2C" }
+      ],
+      "offers": [
+        {
+          "supplier": "LCSC",
+          "sku": "C2909890",
+          "stock": 430,
+          "moq": 1,
+          "leadTimeDays": 4,
+          "unitPrice": 12.3,
+          "currency": "CNY",
+          "retrievedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://sensirion.com/media/documents/33FD6951/63DD7B10/Sensirion_Datasheet_SHT4x.pdf",
+          "retrievedAt": "2026-12-01T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "lcsc"
+    },
+    {
+      "id": "lcsc_C165948",
+      "mpn": "TYPE-C-31-M-12",
+      "manufacturer": "Korean Hroparts",
+      "description": "USB Type-C 16-pin receptacle, SMD",
+      "selectionTypes": ["interface.usb", "power.input"],
+      "attributes": {
+        "voltageMax": 20,
+        "currentMax": 3,
+        "interfaces": "USB2.0",
+        "package": "SMD-16"
+      },
+      "ports": [
+        { "id": "power-out", "kind": "power", "direction": "out", "label": "VBUS" },
+        { "id": "usb", "kind": "data", "direction": "bidir", "label": "USB" }
+      ],
+      "offers": [
+        {
+          "supplier": "LCSC",
+          "sku": "C165948",
+          "stock": 5200,
+          "moq": 1,
+          "leadTimeDays": 2,
+          "unitPrice": 1.2,
+          "currency": "CNY",
+          "retrievedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.lcsc.com/product-detail/C165948.html",
+          "retrievedAt": "2026-12-01T00:00:00.000Z",
+          "license": "LCSC 公开商品页"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "lcsc"
+    },
+    {
+      "id": "lcsc_C6186",
+      "mpn": "AMS1117-3.3",
+      "manufacturer": "AMS",
+      "description": "3.3V 1A low-dropout linear regulator",
+      "selectionTypes": ["power.regulation", "power.distribution"],
+      "attributes": {
+        "voltageOut": 3.3,
+        "currentMax": 1,
+        "package": "SOT-223",
+        "dropoutVoltage": 1.3
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "5V" },
+        { "id": "power-out", "kind": "power", "direction": "out", "label": "3.3V" }
+      ],
+      "offers": [
+        {
+          "supplier": "LCSC",
+          "sku": "C6186",
+          "stock": 21000,
+          "moq": 1,
+          "leadTimeDays": 2,
+          "unitPrice": 0.65,
+          "currency": "CNY",
+          "retrievedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://www.lcsc.com/product-detail/C6186.html",
+          "retrievedAt": "2026-12-01T00:00:00.000Z",
+          "license": "LCSC 公开商品页"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "lcsc"
+    },
+    {
+      "id": "lcsc_C42402",
+      "mpn": "MCP73831T-2ACI/OT",
+      "manufacturer": "Microchip",
+      "description": "Single-cell Li-ion/Li-Po charge management controller",
+      "selectionTypes": ["power.protection"],
+      "attributes": {
+        "voltageMax": 6,
+        "chargeCurrentMax": 0.5,
+        "package": "SOT-23-5"
+      },
+      "ports": [
+        { "id": "power-in", "kind": "power", "direction": "in", "label": "USB 5V" },
+        { "id": "battery-out", "kind": "power", "direction": "out", "label": "BAT" }
+      ],
+      "offers": [
+        {
+          "supplier": "LCSC",
+          "sku": "C42402",
+          "stock": 960,
+          "moq": 1,
+          "leadTimeDays": 4,
+          "unitPrice": 3.4,
+          "currency": "CNY",
+          "retrievedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "datasheet",
+          "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+          "retrievedAt": "2026-12-01T00:00:00.000Z",
+          "license": "厂商公开数据手册"
+        }
+      ],
+      "tier": "A",
+      "confidence": "medium",
+      "source": "lcsc"
+    }
+  ]
+}

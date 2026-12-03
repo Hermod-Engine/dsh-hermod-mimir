@@ -18,12 +18,14 @@ import {
 } from '../src/tools.js'
 
 const SEED_PATH = fileURLToPath(new URL('../knowledge/seed.json', import.meta.url))
+const CANDIDATE_PATH = fileURLToPath(new URL('../knowledge/candidates.json', import.meta.url))
 
 function makeConfig(overrides: Partial<Config> = {}): Config {
   return {
     knowledgePath: SEED_PATH,
     tracePaths: [],
     maxTraceRecords: 200,
+    candidatePath: CANDIDATE_PATH,
     promotionPath: join(mkdtempSync(join(tmpdir(), 'mimir-promos-')), 'promotions.json'),
     minOccurrences: 3,
     minDistinctDays: 1,
