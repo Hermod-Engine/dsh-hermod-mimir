@@ -1,11 +1,12 @@
 # dsh-hermod-mimir
 
-Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B1 + M5-A + M14-A）包含：
+Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B1 + M5-A + M14-A + M19-B1）包含：
 
 1. 从**工程师策展的 S/A 知识**中为 CCS 决策节点推荐选项；
 2. **只读检索** Kvasir 的 B 级 JSONL 留痕，支持全文与结构化过滤（stage / field / 错误码 / executor / tool），并显式标记 `promotionRequired: true`；
 3. **确定性的 B → P 晋升**（重复次数 + 证据强度分档），以及 **P → A / Rejected 人工审核**；
-4. **候选器件池**：LCSC 优先的本地缓存（`knowledge/candidates.json`）与契约 BOM 合并，供画布按选型类型检索、绑定主选型与替代料。
+4. **候选器件池**：LCSC 优先的本地缓存（`knowledge/candidates.json`）与契约 BOM 合并，供画布按选型类型检索、绑定主选型与替代料；
+5. **供应商报价适配器**：`quoteComponent()` 提供与真实供应商一致的结构化报价；当前为确定性模拟器，立创实时 API 待凭证配置后接入。
 
 铁律：**P 级条目永远不参与推荐**；只有人工批准为 `A` 的晋升条目才会进入推荐池。B 级留痕本身也从不直接推荐。
 
@@ -16,6 +17,7 @@ Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B
 - **B 级留痕**：读取 Kvasir 的 JSONL，只做检索、晋升候选扫描与展示。
 - **晋升存储**：`$DSH_HOME/mimir-promotions.json`（无 `DSH_HOME` 时 `.hermod/mimir-promotions.json`），原子写入（tmp + rename）。
 - **候选池**：`knowledge/candidates.json` 为 LCSC 优先的本地缓存（`source: lcsc`），带 `selectionTypes`、属性、端口、报价与证据（URL/抓取时间/license）。`searchCandidates(query, contractBom)` 按选型类型（支持多级前缀匹配）、文本与 MPN 过滤；契约 BOM 行以 `source: contract-bom` 优先合并且按 MPN+厂商去重。Mimir 只提出候选与替代建议，不覆盖锁定 BOM。
+- **供应商报价**：`quoteComponent({mpn,manufacturer,quantity,scenario?})` 返回 `{supplier,scenario,quotes[],retrievedAt,libraryVersion}`。`src/suppliers.ts` 的 `SimulatedSupplier` 以 MPN+厂商哈希生成确定性价格、库存、MOQ 与交期；场景 `normal`/`shortage`/`price-spike`/`long-lead`/`no-offer` 分别覆盖正常、缺货（库存减半、交期 45+ 天、价格 ×1.2）、涨价（×3）、长交期（90+ 天）与无报价。适配器只接收结构化入参，不读画布、不访问网络；真实 LCSC 适配器将实现同一接口。
 - **冷启动覆盖**：当前 22 个候选覆盖 Heimdall 全部 20 个内置选型类型（含机械件与固件模板）；新增候选以 `source: manual` + 明确 `evidence.note` 标注「内测种子数据，未同步实时库存」，不伪造供应商报价。
 - **无跨仓库源码依赖**：推荐请求/结果是纯 JSON，Heimdall 只认结构，不 import Mimir 类型。
 
@@ -193,7 +195,7 @@ pnpm test
 pnpm build
 ```
 
-测试覆盖：S/A 推荐、选项不匹配、未知字段、B 级全文/结构化检索（stage/field/code/executor/tool 及 AND 组合）、`promotionRequired`、统计、非法知识文件、只读工具的 DSH 执行链路，3 次重复失败 → 候选 → P（不可推荐）→ 幂等 → 批准 A（可推荐）→ 拒绝 Rejected、阈值不足与无目标组跳过、low/medium/high 证据强度分档，以及四个晋升工具的 DSH 执行链路。
+测试覆盖：S/A 推荐、选项不匹配、未知字段、B 级全文/结构化检索（stage/field/code/executor/tool 及 AND 组合）、`promotionRequired`、统计、非法知识文件、只读工具的 DSH 执行链路，3 次重复失败 → 候选 → P（不可推荐）→ 幂等 → 批准 A（可推荐）→ 拒绝 Rejected、阈值不足与无目标组跳过、low/medium/high 证据强度分档，四个晋升工具的 DSH 执行链路，以及模拟报价的确定性、五种场景、价格场景可比与非法入参拒绝（19 个测试）。
 
 ## 本地挂载到 DSH
 
@@ -214,9 +216,11 @@ pnpm build
 - M4-A：Heimdall 阻断 `sourcing` → Mimir 为 `powerBudget` 返回 `manual_supply`（tier A）；Kvasir 写入 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired=true`。
 - M4-B1：空知识库 + 3 条跨天 `KICAD_MISSING` 留痕 → `mimir_promotion_candidates` 返回 `electrical.netlist:KICAD_MISSING`（3 次 / 3 天）→ 晋升为 P 后推荐仍 `found=false` → 人工批准为 A → 推荐 `found=true`、tier A、`libraryVersion=b1-e2e@0.1.0+A-promotions:1` → Heimdall 的 `electrical` 决策节点自动带上同一推荐；晋升文件落盘符合 `mimir-promotions@1`。
 - M5-A：同一条留痕分别按 `code=KICAD_MISSING`、`stage=electrical`、`field=netlist`、`tool=thor_export_step` 精确命中，`executor=magni` 与冲突组合返回 0；命中记录附带一致的 `target`，晋升候选 `confidence=medium` 且 `basis` 写明证据强度规则。
+- M19-B1：真实 DSH 中画布绑定 ESP32-S3（数量 1000）后调用 `canvas.quotes.refresh`，`shortage` 返回库存 500、交期 45 天、单价 22.12，BOM 风险为 `INSUFFICIENT_STOCK` + `LONG_LEAD_TIME`；`normal` 返回库存 2484、交期 6 天，风险清空；`price-spike` 单价 55.29（3×）；`no-offer` 返回空报价并触发 `NO_OFFER`。
 
 ## 后续
 
 - 晋升候选加入工具链成功/失败组合的交叉证据（当前只按失败留痕统计）；
 - 将 S/A 知识与晋升记录迁移到可版本化的知识包；
+- 立创 Open API 适配器：凭证仅从环境变量读取，服务端调用、缓存与脱敏，接口与模拟器一致；
 - 真实 KiCad/CadQuery 工具链接入后，用真实错误码扩充映射表。

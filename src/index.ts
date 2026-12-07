@@ -44,6 +44,20 @@ export type {
   SupplierOffer,
 } from './candidates.js'
 export type { PromotionScanOptions, PromotionScanResult } from './promotions.js'
+export {
+  MimirSupplierError,
+  SIMULATED_QUOTE_SCENARIOS,
+  SIMULATED_QUOTES_LIBRARY_VERSION,
+  SIMULATED_SUPPLIER,
+  SimulatedSupplier,
+  isSimulatedQuoteScenario,
+} from './suppliers.js'
+export type {
+  SimulatedQuoteScenario,
+  SimulatedSupplierOptions,
+  SupplierQuoteRequest,
+  SupplierQuoteResult,
+} from './suppliers.js'
 export type {
   Confidence,
   DecisionOptionRef,
