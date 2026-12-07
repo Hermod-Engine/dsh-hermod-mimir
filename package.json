@@ -1,6 +1,7 @@
 {
   "name": "dsh-hermod-mimir",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "description": "Hermod knowledge base: S/A-tier retrieval and decision recommendations, plus read-only B-tier trace search.",
   "type": "module",
   "main": "./lib/index.js",
