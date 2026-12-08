@@ -14,6 +14,7 @@ import {
   createListPromotionsTool,
   createPromotionCandidatesTool,
   createPromoteCandidatesTool,
+  createRecommendationStatsTool,
   createRecommendDecisionTool,
   createReviewPromotionTool,
   createSearchTracesTool,
@@ -68,6 +69,7 @@ export type {
   PromotionTier,
   RecommendationRequest,
   RecommendationResult,
+  RecommendationStats,
   SkippedPromotionGroup,
   Tier,
   TraceMatch,
@@ -77,10 +79,17 @@ export type {
   TraceTarget,
 } from './contracts.js'
 export {
+  DEFAULT_STALE_DAYS,
+  RECOMMENDATION_STATS_VERSION,
+  computeRecommendationStats,
+} from './metrics.js'
+export type { ComputeRecommendationStatsOptions } from './metrics.js'
+export {
   createKnowledgeStatsTool,
   createListPromotionsTool,
   createPromotionCandidatesTool,
   createPromoteCandidatesTool,
+  createRecommendationStatsTool,
   createRecommendDecisionTool,
   createReviewPromotionTool,
   createSearchTracesTool,
@@ -95,13 +104,14 @@ export function apply(ctx: Context, config: Config): void {
   ctx.tools.register(createRecommendDecisionTool(deps))
   ctx.tools.register(createSearchTracesTool(deps))
   ctx.tools.register(createKnowledgeStatsTool(deps))
+  ctx.tools.register(createRecommendationStatsTool(deps))
   ctx.tools.register(createPromotionCandidatesTool(deps))
   ctx.tools.register(createPromoteCandidatesTool(deps))
   ctx.tools.register(createListPromotionsTool(deps))
   ctx.tools.register(createReviewPromotionTool(deps))
 
   ctx.logger(name).info(
-    'registered 7 Mimir tools on service %s (knowledge=%s, candidates=%s, traces=%s, promotions=%s)',
+    'registered 8 Mimir tools on service %s (knowledge=%s, candidates=%s, traces=%s, promotions=%s)',
     KNOWLEDGE_SERVICE,
     config.knowledgePath,
     config.candidatePath,

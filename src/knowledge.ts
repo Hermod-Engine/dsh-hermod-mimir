@@ -7,12 +7,14 @@ import type {
   PromotionTier,
   RecommendationRequest,
   RecommendationResult,
+  RecommendationStats,
   Tier,
   TraceMatch,
   TraceQuery,
   TraceRecord,
   TraceSearchResult,
 } from './contracts.js'
+import { computeRecommendationStats } from './metrics.js'
 import {
   collectPromotionCandidates,
   deriveTarget,
@@ -322,5 +324,19 @@ export class KnowledgeBase {
       promotions,
       promotionPath: this.#promotions.path,
     }
+  }
+
+  /**
+   * Adoption/deviation/staleness of Mimir recommendations, computed from
+   * decision-resolved traces that recorded both the recommendation and the
+   * option the engineer chose. Pure over the trace files; `now` is injectable.
+   */
+  recommendationStats(options: { now?: string; staleDays?: number } = {}): RecommendationStats {
+    const { records } = this.readTraces()
+    return computeRecommendationStats(records, {
+      tracePaths: this.#config.tracePaths,
+      ...(options.now === undefined ? {} : { now: options.now }),
+      ...(options.staleDays === undefined ? {} : { staleDays: options.staleDays }),
+    })
   }
 }

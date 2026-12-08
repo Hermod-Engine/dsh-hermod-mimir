@@ -9,6 +9,7 @@ import type {
   PromotionTier,
   RecommendationRequest,
   RecommendationResult,
+  RecommendationStats,
   TraceQuery,
   TraceSearchResult,
 } from './contracts.js'
@@ -30,6 +31,7 @@ export interface MimirToolDeps {
     recommend(request: RecommendationRequest): RecommendationResult | undefined
     searchTraces(query: TraceQuery): TraceSearchResult
     stats(): KnowledgeStats
+    recommendationStats(options?: { now?: string; staleDays?: number }): RecommendationStats
     promotionCandidates(options?: {
       minOccurrences?: number
       minDistinctDays?: number
@@ -295,6 +297,123 @@ export function createKnowledgeStatsTool(deps: MimirToolDeps): ToolDefinition {
     },
     async execute() {
       return deps.knowledge.stats()
+    },
+  })
+}
+
+const RECOMMENDATION_TARGET_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    stage: { type: 'string', required: true },
+    field: { type: 'string', required: true },
+    code: { type: 'string', required: true },
+    recommended: { type: 'number', required: true },
+    adopted: { type: 'number', required: true },
+    deviated: { type: 'number', required: true },
+    adoptionRate: { type: 'number', required: true },
+    chosenOptions: { type: 'array', required: true, items: { type: 'string' } },
+    recommendedOptions: { type: 'array', required: true, items: { type: 'string' } },
+    divergent: { type: 'boolean', required: true },
+    firstSeenAt: { type: 'string', required: true },
+    lastSeenAt: { type: 'string', required: true },
+    ageDays: { type: 'number', required: true },
+    stale: { type: 'boolean', required: true },
+  },
+} as const satisfies ValueSchemaSpec
+
+const RECOMMENDATION_STATS_OUTPUT = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    version: { type: 'string', required: true },
+    generatedAt: { type: 'string', required: true },
+    staleDays: { type: 'number', required: true },
+    tracePaths: { type: 'array', required: true, items: { type: 'string' } },
+    totals: {
+      type: 'object',
+      required: true,
+      additionalProperties: false,
+      properties: {
+        recommended: { type: 'number', required: true },
+        adopted: { type: 'number', required: true },
+        deviated: { type: 'number', required: true },
+        adoptionRate: { type: 'number', required: true },
+        deviationRate: { type: 'number', required: true },
+      },
+    },
+    byTier: {
+      type: 'array',
+      required: true,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          tier: { type: 'string', required: true },
+          recommended: { type: 'number', required: true },
+          adopted: { type: 'number', required: true },
+          deviated: { type: 'number', required: true },
+          adoptionRate: { type: 'number', required: true },
+        },
+      },
+    },
+    targets: { type: 'array', required: true, items: RECOMMENDATION_TARGET_SCHEMA },
+    deviations: {
+      type: 'array',
+      required: true,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          at: { type: 'string', required: true },
+          stage: { type: 'string', required: true },
+          field: { type: 'string', required: true },
+          recommendedOptionId: { type: 'string', required: true },
+          chosenOptionId: { type: 'string', required: true },
+          tier: { type: 'string', required: true },
+        },
+      },
+    },
+    deviationCount: { type: 'number', required: true },
+    staleTargets: { type: 'number', required: true },
+    divergentTargets: { type: 'number', required: true },
+  },
+} as const satisfies ValueSchemaSpec
+
+export function createRecommendationStatsTool(deps: MimirToolDeps): ToolDefinition {
+  return defineTool({
+    name: 'mimir_recommendation_stats',
+    description:
+      'Report knowledge-flywheel health: adoption and deviation of Mimir recommendations, per-target staleness, and divergent choices. Computed only from decision-resolved B traces that recorded both the recommendation and the chosen option; read-only.',
+    parameters: {
+      staleDays: {
+        type: 'integer',
+        description: 'Age in days after which a target is reported stale; default 30.',
+      },
+    },
+    output: {
+      schema: RECOMMENDATION_STATS_OUTPUT,
+      render(_args, value) {
+        if (value.totals.recommended === 0) {
+          return [
+            {
+              type: 'text',
+              text: 'Mimir flywheel: no decision-resolved traces with both a recommendation and a chosen option yet.',
+            },
+          ]
+        }
+        return [
+          {
+            type: 'text',
+            text: `Mimir flywheel: ${value.totals.adopted}/${value.totals.recommended} recommendations adopted (${value.totals.adoptionRate}); ${value.totals.deviated} deviation(s), ${value.staleTargets} stale target(s), ${value.divergentTargets} divergent target(s).`,
+          },
+        ]
+      },
+    },
+    async execute(args) {
+      return deps.knowledge.recommendationStats({
+        ...(args.staleDays === undefined ? {} : { staleDays: args.staleDays }),
+      })
     },
   })
 }

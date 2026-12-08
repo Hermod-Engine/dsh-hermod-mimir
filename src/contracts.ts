@@ -134,3 +134,66 @@ export interface KnowledgeStats {
   promotions: PromotionStats
   promotionPath: string
 }
+
+/** Adoption/deviation totals for one recommendation tier. */
+export interface RecommendationTierStats {
+  tier: string
+  recommended: number
+  adopted: number
+  deviated: number
+  adoptionRate: number
+}
+
+/** Adoption/deviation/staleness for one derived recommendation target. */
+export interface RecommendationTargetStats {
+  stage: string
+  field: string
+  code: string
+  recommended: number
+  adopted: number
+  deviated: number
+  adoptionRate: number
+  chosenOptions: string[]
+  recommendedOptions: string[]
+  /** True when engineers chose more than one option for the same target. */
+  divergent: boolean
+  firstSeenAt: string
+  lastSeenAt: string
+  ageDays: number
+  stale: boolean
+}
+
+/** One engineer deviation from a Mimir recommendation. */
+export interface RecommendationDeviation {
+  at: string
+  stage: string
+  field: string
+  recommendedOptionId: string
+  chosenOptionId: string
+  tier: string
+}
+
+/**
+ * Knowledge-flywheel metrics derived only from decision-resolved B traces that
+ * carry both a recommendation and the chosen option. Deterministic; `now` is
+ * injectable for tests.
+ */
+export interface RecommendationStats {
+  version: string
+  generatedAt: string
+  staleDays: number
+  tracePaths: string[]
+  totals: {
+    recommended: number
+    adopted: number
+    deviated: number
+    adoptionRate: number
+    deviationRate: number
+  }
+  byTier: RecommendationTierStats[]
+  targets: RecommendationTargetStats[]
+  deviations: RecommendationDeviation[]
+  deviationCount: number
+  staleTargets: number
+  divergentTargets: number
+}

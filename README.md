@@ -112,6 +112,7 @@ searchCandidates(
 | `mimir_recommend_decision` | 按 stage + field + 候选选项返回 S/A 推荐（`found=false` 表示无匹配） |
 | `mimir_search_traces` | 只读检索 Kvasir B 级留痕；支持 `text` / `stage` / `field` / `code` / `executor` / `tool`，结果 `promotionRequired=true` |
 | `mimir_knowledge_stats` | 统计策展 S/A、晋升 P/A/Rejected、可读 B 级留痕数量 |
+| `mimir_recommendation_stats` | 只读计算知识飞轮度量：推荐采纳/偏离、按分档与目标统计、时效（stale）与分歧（divergent）目标 |
 | `mimir_promotion_candidates` | 扫描 B 级留痕，返回晋升候选与被跳过组（只读） |
 | `mimir_promote_candidates` | 将候选写入晋升存储，tier = `P` |
 | `mimir_list_promotions` | 按 tier 列出晋升条目 |
@@ -155,6 +156,15 @@ Mimir 未挂载或调用失败时，门禁照常工作，不产生推荐。
 
 画布留痕的目标推导：带 `refs.action` 的记录优先使用 `refs.field`，否则回退到 `unresolved:<field>` 证据；因此 Kvasir 的 `decision-resolved` 记录会映射为 `CANVAS_DECISION_RESOLVED`（`refs.action` 中的连字符归一为下划线），可按 `stage` / `field` 精确检索并参与晋升扫描。调试留痕同理：`debug-confirmed` 记录带 `refs.field=debug.confirmed`，映射为 `CANVAS_DEBUG_CONFIRMED`（`stage=debug`），可用 `field=debug.confirmed` 精确检索。
 
+## 知识飞轮度量
+
+`mimir_recommendation_stats`（版本 `hermod-recommendation-stats@0.1.0`）只统计**同时记录了推荐与实际选择**的 `decision-resolved` 留痕：
+
+- Kvasir 在决策节点带推荐时写入 `refs.recommendedOptionId` 与 `refs.recommendationTier`；`refs.optionId` 是工程师实际选择。
+- 输出 `totals{recommended, adopted, deviated, adoptionRate, deviationRate}`、`byTier[]`、`targets[]`（按 `stage/field/code` 聚合，含 `chosenOptions`、`divergent`、`firstSeenAt/lastSeenAt`、`ageDays`、`stale`）、最近 `deviations[]` 与 `staleTargets` / `divergentTargets` 计数。
+- `staleDays` 默认 30；测试可注入 `now`，生产使用当前时间。度量纯读取 trace 文件，不写晋升库、不改变推荐权重。
+- `divergent` 表示同一目标出现过多种选择，`stale` 表示距最后一次出现已超过阈值；二者只作为人工复核线索，不会自动改写 S/A 知识。
+
 ## 服务契约
 
 ```ts
@@ -171,6 +181,34 @@ interface RecommendationResult {
   tier: 'S' | 'A'
   basis: string[]
   libraryVersion: string
+}
+
+interface RecommendationStats {
+  version: string
+  generatedAt: string
+  staleDays: number
+  tracePaths: string[]
+  totals: {
+    recommended: number
+    adopted: number
+    deviated: number
+    adoptionRate: number
+    deviationRate: number
+  }
+  byTier: { tier: string; recommended: number; adopted: number; deviated: number; adoptionRate: number }[]
+  targets: {
+    stage: string; field: string; code: string
+    recommended: number; adopted: number; deviated: number; adoptionRate: number
+    chosenOptions: string[]; recommendedOptions: string[]; divergent: boolean
+    firstSeenAt: string; lastSeenAt: string; ageDays: number; stale: boolean
+  }[]
+  deviations: {
+    at: string; stage: string; field: string
+    recommendedOptionId: string; chosenOptionId: string; tier: string
+  }[]
+  deviationCount: number
+  staleTargets: number
+  divergentTargets: number
 }
 ```
 

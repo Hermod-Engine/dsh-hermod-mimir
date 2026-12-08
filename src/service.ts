@@ -11,6 +11,7 @@ import type {
   PromotionTier,
   RecommendationRequest,
   RecommendationResult,
+  RecommendationStats,
   TraceSearchResult,
 } from './contracts.js'
 import { KnowledgeBase } from './knowledge.js'
@@ -70,6 +71,11 @@ export class MimirService {
 
   stats(): KnowledgeStats {
     return this.#knowledge.stats()
+  }
+
+  /** Adoption/deviation/staleness metrics over decision-resolved traces. */
+  recommendationStats(options?: { now?: string; staleDays?: number }): RecommendationStats {
+    return this.#knowledge.recommendationStats(options)
   }
 
   get promotionPath(): string {
