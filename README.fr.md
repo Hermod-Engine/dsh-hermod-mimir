@@ -18,6 +18,10 @@ Règle absolue : **les entrées de niveau P ne participent jamais aux recommanda
 
 ## Architecture
 
+[![Schéma des niveaux et promotions Mimir](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod-mimir/main/docs/diagrams/knowledge-flywheel.fr.svg)](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod-mimir/main/docs/diagrams/knowledge-flywheel.fr.svg)
+
+*La promotion B → P utilise des seuils déterministes ; P → A exige une revue humaine ; seuls S/A entrent dans les recommandations.*
+
 - **Service** : `ctx.provide('hermodKnowledge', MimirService)`, Heimdall l'appelle à la demande via `ctx.get('hermodKnowledge')`.
 - **Connaissances S/A** : `knowledge/seed.json`, avec les champs `tier` (uniquement `S` / `A`), `stage`, `field`, `optionId`, `confidence`, `basis` ; 11 entrées d'amorçage au total (S 2 / A 9), couvrant les décisions de champ manquant pour proposal/sourcing/electrical/mechanical/cross_domain/debug.
 - **Traces de niveau B** : lecture du JSONL de Kvasir, uniquement pour la recherche, le balayage des candidats à la promotion et l'affichage.

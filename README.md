@@ -18,6 +18,10 @@ Iron rule: **P-tier entries never participate in recommendations**; only promoti
 
 ## Architecture
 
+[![Mimir knowledge tiers and promotion diagram](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod-mimir/main/docs/diagrams/knowledge-flywheel.en.svg)](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod-mimir/main/docs/diagrams/knowledge-flywheel.en.svg)
+
+*B → P promotion uses deterministic thresholds; P → A requires human review; only S/A enter recommendations.*
+
 - **Service**: `ctx.provide('hermodKnowledge', MimirService)`, Heimdall calls it on demand via `ctx.get('hermodKnowledge')`.
 - **S/A knowledge**: `knowledge/seed.json`, with fields `tier` (only `S` / `A`), `stage`, `field`, `optionId`, `confidence`, `basis`; 11 cold-start seeds in total (S 2 / A 9), covering missing-field decisions for proposal/sourcing/electrical/mechanical/cross_domain/debug.
 - **B-tier traces**: reads Kvasir's JSONL, used only for search, promotion-candidate scanning and display.

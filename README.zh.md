@@ -18,6 +18,10 @@ Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B
 
 ## 架构
 
+[![Mimir 知识分档与晋升图](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod-mimir/main/docs/diagrams/knowledge-flywheel.zh.svg)](https://raw.githubusercontent.com/Hermod-Engine/dsh-hermod-mimir/main/docs/diagrams/knowledge-flywheel.zh.svg)
+
+*B → P 晋升使用确定性阈值；P → A 需要人工审核；只有 S/A 进入推荐。*
+
 - **服务**：`ctx.provide('hermodKnowledge', MimirService)`，Heimdall 通过 `ctx.get('hermodKnowledge')` 按需调用。
 - **S/A 知识**：`knowledge/seed.json`，字段包含 `tier`（仅 `S` / `A`）、`stage`、`field`、`optionId`、`confidence`、`basis`；冷启动种子共 11 条（S 2 / A 9），覆盖 proposal/sourcing/electrical/mechanical/cross_domain/debug 的缺字段决策。
 - **B 级留痕**：读取 Kvasir 的 JSONL，只做检索、晋升候选扫描与展示。
