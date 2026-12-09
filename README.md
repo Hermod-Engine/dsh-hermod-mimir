@@ -1,45 +1,51 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Hermod-Engine/.github/main/docs/portal/assets/hermod.jpeg" alt="Hermod logo" width="96" height="96"></p>
+
 # dsh-hermod-mimir
 
-Hermod 知识库、推荐服务与知识飞轮晋升门禁。当前阶段（M4-B1 + M5-A + M14-A + M19-B1）包含：
+[English](README.md) · [中文](README.zh.md) · [Français](README.fr.md)
 
-1. 从**工程师策展的 S/A 知识**中为 CCS 决策节点推荐选项；
-2. **只读检索** Kvasir 的 B 级 JSONL 留痕，支持全文与结构化过滤（stage / field / 错误码 / executor / tool），并显式标记 `promotionRequired: true`；
-3. **确定性的 B → P 晋升**（重复次数 + 证据强度分档），以及 **P → A / Rejected 人工审核**；
-4. **候选器件池**：LCSC 优先的本地缓存（`knowledge/candidates.json`）与契约 BOM 合并，供画布按选型类型检索、绑定主选型与替代料；
-5. **供应商报价适配器**：`quoteComponent()` 提供与真实供应商一致的结构化报价；当前为确定性模拟器，立创实时 API 待凭证配置后接入。
+> Pre-release: Hermod 0.1.0 is not yet published to npm; the beta installs from local tarballs.
 
-铁律：**P 级条目永远不参与推荐**；只有人工批准为 `A` 的晋升条目才会进入推荐池。B 级留痕本身也从不直接推荐。
+Hermod knowledge base, recommendation service and knowledge-flywheel promotion gate. The current stage (M4-B1 + M5-A + M14-A + M19-B1) includes:
 
-## 架构
+1. Recommending options from **engineer-curated S/A knowledge** for CCS decision nodes;
+2. **Read-only search** over Kvasir's B-tier JSONL traces, supporting full text and structured filters (stage / field / error code / executor / tool), explicitly marked with `promotionRequired: true`;
+3. **Deterministic B → P promotion** (occurrence count + evidence strength tiers), and **P → A / Rejected human review**;
+4. **Component candidate pool**: an LCSC-first local cache (`knowledge/candidates.json`) merged with the contract BOM, for the canvas to search by component selection type and bind a primary selection and alternates;
+5. **Supplier quote adapter**: `quoteComponent()` provides structured quotes consistent with a real supplier; currently a deterministic simulator, with the live LCSC API to be integrated once credentials are configured.
 
-- **服务**：`ctx.provide('hermodKnowledge', MimirService)`，Heimdall 通过 `ctx.get('hermodKnowledge')` 按需调用。
-- **S/A 知识**：`knowledge/seed.json`，字段包含 `tier`（仅 `S` / `A`）、`stage`、`field`、`optionId`、`confidence`、`basis`；冷启动种子共 11 条（S 2 / A 9），覆盖 proposal/sourcing/electrical/mechanical/cross_domain/debug 的缺字段决策。
-- **B 级留痕**：读取 Kvasir 的 JSONL，只做检索、晋升候选扫描与展示。
-- **晋升存储**：`$DSH_HOME/mimir-promotions.json`（无 `DSH_HOME` 时 `.hermod/mimir-promotions.json`），原子写入（tmp + rename）。
-- **候选池**：`knowledge/candidates.json` 为 LCSC 优先的本地缓存（`source: lcsc`），带 `selectionTypes`、属性、端口、报价与证据（URL/抓取时间/license）。`searchCandidates(query, contractBom)` 按选型类型（支持多级前缀匹配）、文本与 MPN 过滤；契约 BOM 行以 `source: contract-bom` 优先合并且按 MPN+厂商去重。Mimir 只提出候选与替代建议，不覆盖锁定 BOM。
-- **供应商报价**：`quoteComponent({mpn,manufacturer,quantity,scenario?})` 返回 `{supplier,scenario,quotes[],retrievedAt,libraryVersion}`。`src/suppliers.ts` 的 `SimulatedSupplier` 以 MPN+厂商哈希生成确定性价格、库存、MOQ 与交期；场景 `normal`/`shortage`/`price-spike`/`long-lead`/`no-offer` 分别覆盖正常、缺货（库存减半、交期 45+ 天、价格 ×1.2）、涨价（×3）、长交期（90+ 天）与无报价。适配器只接收结构化入参，不读画布、不访问网络；真实 LCSC 适配器将实现同一接口。
-- **冷启动覆盖**：当前 22 个候选覆盖 Heimdall 全部 20 个内置选型类型（含机械件与固件模板）；新增候选以 `source: manual` + 明确 `evidence.note` 标注「内测种子数据，未同步实时库存」，不伪造供应商报价。
-- **无跨仓库源码依赖**：推荐请求/结果是纯 JSON，Heimdall 只认结构，不 import Mimir 类型。
+Iron rule: **P-tier entries never participate in recommendations**; only promotion entries human-approved as `A` enter the recommendation pool. B-tier traces themselves are never recommended directly.
 
-## 知识飞轮
+## Architecture
+
+- **Service**: `ctx.provide('hermodKnowledge', MimirService)`, Heimdall calls it on demand via `ctx.get('hermodKnowledge')`.
+- **S/A knowledge**: `knowledge/seed.json`, with fields `tier` (only `S` / `A`), `stage`, `field`, `optionId`, `confidence`, `basis`; 11 cold-start seeds in total (S 2 / A 9), covering missing-field decisions for proposal/sourcing/electrical/mechanical/cross_domain/debug.
+- **B-tier traces**: reads Kvasir's JSONL, used only for search, promotion-candidate scanning and display.
+- **Promotion storage**: `$DSH_HOME/mimir-promotions.json` (`.hermod/mimir-promotions.json` when `DSH_HOME` is absent), written atomically (tmp + rename).
+- **Candidate pool**: `knowledge/candidates.json` is an LCSC-first local cache (`source: lcsc`), with `selectionTypes`, attributes, ports, quotes and evidence (URL/fetch time/license). `searchCandidates(query, contractBom)` filters by component selection type (with multi-level prefix matching), text and MPN; contract BOM rows are merged with `source: contract-bom` taking precedence and deduplicated by MPN + manufacturer. Mimir only proposes candidates and alternates; it does not override a locked BOM.
+- **Supplier quotes**: `quoteComponent({mpn,manufacturer,quantity,scenario?})` returns `{supplier,scenario,quotes[],retrievedAt,libraryVersion}`. `SimulatedSupplier` in `src/suppliers.ts` derives deterministic price, stock, MOQ and lead time from an MPN + manufacturer hash; scenarios `normal`/`shortage`/`price-spike`/`long-lead`/`no-offer` cover normal, shortage (stock halved, lead time 45+ days, price ×1.2), price spike (×3), long lead time (90+ days) and no offer respectively. The adapter only takes structured input, does not read the canvas and does not access the network; a real LCSC adapter will implement the same interface.
+- **Cold-start coverage**: the current 22 candidates cover all 20 built-in component selection types in Heimdall (including mechanical parts and firmware templates); newly added candidates are marked `source: manual` + an explicit `evidence.note` stating "beta seed data, not synced with live stock", without faking supplier quotes.
+- **No cross-repository source dependencies**: recommendation requests/results are pure JSON; Heimdall recognizes only the structure and does not import Mimir types.
+
+## Knowledge flywheel
 
 ```text
-Kvasir B 级留痕
-   │  deriveTarget：错误码 → stage.field（确定性映射）
-   │  阈值：occurrences >= minOccurrences 且 distinctDays >= minDistinctDays
-   │  证据强度：low / medium / high（见下表）
+Kvasir B-tier traces
+   │  deriveTarget: error code → stage.field (deterministic mapping)
+   │  threshold: occurrences >= minOccurrences and distinctDays >= minDistinctDays
+   │  evidence strength: low / medium / high (see table below)
    ▼
-P 级（已晋升，待人工审核；不可推荐）
+P tier (promoted, awaiting human review; not recommendable)
    │  mimir_review_promotion(decision = approve | reject)
    ▼
-A 级（可推荐）  /  Rejected（永久不可推荐）
+A tier (recommendable)  /  Rejected (permanently not recommendable)
 ```
 
-### 确定性映射
+### Deterministic mapping
 
-B 级记录必须能落到明确的 `stage.field` 才会成为候选；映射不出目标的组会被跳过并给出原因，不做猜测。
+A B-tier record must map to an explicit `stage.field` before it can become a candidate; groups that cannot be mapped to a target are skipped with a reason, without guessing.
 
-| 错误码 | stage.field |
+| Error code | stage.field |
 |---|---|
 | `KICAD_MISSING`, `KICAD_EXPORT_FAILED`, `ERC_ERROR`, `ERC_FAILED`, `DRC_ERROR`, `DRC_FAILED`, `DRC_UNCONNECTED`, `DRC_SCHEMATIC_PARITY` | `electrical.netlist` |
 | `STRESS_LIMIT_EXCEEDED`, `DEFLECTION_LIMIT_EXCEEDED` | `mechanical.enclosure` |
@@ -47,21 +53,21 @@ B 级记录必须能落到明确的 `stage.field` 才会成为候选；映射不
 | `CADQUERY_MISSING` | `mechanical.enclosure` |
 | `MISSING_REF`, `DUPLICATE_REF`, `MISSING_MPN`, `INVALID_QUANTITY` | `sourcing.components` |
 | `OUT_OF_ENCLOSURE`, `ENCLOSURE_OVERLAP`, `COMPONENT_OVERLAP`, `CLEARANCE_VIOLATION`, `INVALID_GEOMETRY` | `mechanical.enclosure` |
-| 画布 `unresolved:<field>` 证据 | `refs.stage` + 该字段 |
+| Canvas `unresolved:<field>` evidence | `refs.stage` + that field |
 
-### 证据强度（confidence）
+### Evidence strength (confidence)
 
-阈值随配置缩放，规则完全确定、可解释：
+Thresholds scale with configuration; the rules are fully deterministic and explainable:
 
-| 等级 | 条件 |
+| Level | Condition |
 |---|---|
-| `high` | `occurrences >= minOccurrences × 3` 且 `distinctDays >= max(3, minDistinctDays)` |
-| `medium` | `occurrences >= minOccurrences × 2` 或 `distinctDays >= max(3, minDistinctDays)` |
-| `low` | 仅满足最低晋升阈值 |
+| `high` | `occurrences >= minOccurrences × 3` and `distinctDays >= max(3, minDistinctDays)` |
+| `medium` | `occurrences >= minOccurrences × 2` or `distinctDays >= max(3, minDistinctDays)` |
+| `low` | Meets only the minimum promotion threshold |
 
-候选的 `basis` 会写入命中的规则与去重后的来源工具数，便于人工审核时判断证据质量。
+A candidate's `basis` records the matched rule and the deduplicated number of source tools, so reviewers can judge evidence quality.
 
-### 晋升条目结构
+### Promotion entry structure
 
 ```json
 {
@@ -89,9 +95,9 @@ B 级记录必须能落到明确的 `stage.field` 才会成为候选；映射不
 }
 ```
 
-`id` 由 `key` 的 SHA-1 派生，同一目标+错误码只会有一条晋升记录；重复执行晋升是幂等的。
+`id` is derived from the SHA-1 of `key`; there is only one promotion record per target + error code, and re-running promotion is idempotent.
 
-## 候选器件池
+## Component candidate pool
 
 ```ts
 searchCandidates(
@@ -100,37 +106,37 @@ searchCandidates(
 ): { candidates, count, contractBomRows, libraryVersion }
 ```
 
-- **来源优先级**：契约 BOM（锁定）> LCSC 缓存 > 其他来源；同一 `MPN + manufacturer` 只保留一条。
-- **多级选型类型**：`sense.temperature` 与 `sense.temperature.i2c` 互为兼容（点分段前缀），支持用户后续细分类别。
-- **合规边界**：候选池只存结构化字段与来源引用，不保存整页论坛文本；论坛来源固定为 B/P 级，必须人工审核后才能进入 A。当前为本地缓存，实时立创同步需配置官方 API 凭证（P2-D）。
-- **输出**：候选带 `tier`/`confidence`/`source`/`offers`/`evidence`，画布只负责展示与绑定，不改变推荐门禁。
+- **Source priority**: contract BOM (locked) > LCSC cache > other sources; only one row is kept per `MPN + manufacturer`.
+- **Multi-level selection types**: `sense.temperature` and `sense.temperature.i2c` are mutually compatible (dot-separated prefix), supporting later user subdivisions.
+- **Compliance boundary**: the candidate pool stores only structured fields and source references, never whole forum pages; forum sources are fixed at B/P tier and must pass human review before entering A. Currently a local cache; live LCSC sync requires official API credentials (P2-D).
+- **Output**: candidates carry `tier`/`confidence`/`source`/`offers`/`evidence`; the canvas only displays and binds them, without changing recommendation gates.
 
-## 工具
+## Tools
 
-| 工具 | 作用 |
+| Tool | Purpose |
 |---|---|
-| `mimir_recommend_decision` | 按 stage + field + 候选选项返回 S/A 推荐（`found=false` 表示无匹配） |
-| `mimir_search_traces` | 只读检索 Kvasir B 级留痕；支持 `text` / `stage` / `field` / `code` / `executor` / `tool`，结果 `promotionRequired=true` |
-| `mimir_knowledge_stats` | 统计策展 S/A、晋升 P/A/Rejected、可读 B 级留痕数量 |
-| `mimir_recommendation_stats` | 只读计算知识飞轮度量：推荐采纳/偏离、按分档与目标统计、时效（stale）与分歧（divergent）目标 |
-| `mimir_promotion_candidates` | 扫描 B 级留痕，返回晋升候选与被跳过组（只读） |
-| `mimir_promote_candidates` | 将候选写入晋升存储，tier = `P` |
-| `mimir_list_promotions` | 按 tier 列出晋升条目 |
-| `mimir_review_promotion` | 人工审核 P：`approve` → `A`，`reject` → `Rejected` |
+| `mimir_recommend_decision` | Returns an S/A recommendation by stage + field + candidate options (`found=false` means no match) |
+| `mimir_search_traces` | Read-only search over Kvasir B-tier traces; supports `text` / `stage` / `field` / `code` / `executor` / `tool`, with `promotionRequired=true` in results |
+| `mimir_knowledge_stats` | Counts curated S/A, promoted P/A/Rejected, and readable B-tier traces |
+| `mimir_recommendation_stats` | Read-only knowledge-flywheel metrics: recommendation adoption/deviation, breakdown by tier and target, staleness (`stale`) and divergent targets |
+| `mimir_promotion_candidates` | Scans B-tier traces, returns promotion candidates and skipped groups (read-only) |
+| `mimir_promote_candidates` | Writes candidates into promotion storage, tier = `P` |
+| `mimir_list_promotions` | Lists promotion entries by tier |
+| `mimir_review_promotion` | Human review of P: `approve` → `A`, `reject` → `Rejected` |
 
-`mimir_promotion_candidates` / `mimir_promote_candidates` 支持临时覆盖 `minOccurrences`、`minDistinctDays`。
+`mimir_promotion_candidates` / `mimir_promote_candidates` accept temporary overrides of `minOccurrences` and `minDistinctDays`.
 
-## 推荐规则
+## Recommendation rules
 
-1. 只匹配 `stage + field`（`stage: "*"` 可作通配）；
-2. 候选池 = 策展 `S`/`A` 条目 + 晋升存储中 tier 为 `A` 的条目；`P` 与 `Rejected` 永不参与；
-3. `optionId` 必须出现在决策节点提供的选项中；
-4. 排序：`S` 优先于 `A`，再按 `confidence`（high → medium → low），最后按 id；
-5. 返回 `recommendedOptionId`、`confidence`、`tier`、`basis`、`libraryVersion`。
+1. Match on `stage + field` only (`stage: "*"` acts as a wildcard);
+2. Candidate pool = curated `S`/`A` entries + entries with tier `A` in promotion storage; `P` and `Rejected` never participate;
+3. `optionId` must appear among the options provided by the decision node;
+4. Ordering: `S` before `A`, then by `confidence` (high → medium → low), finally by id;
+5. Returns `recommendedOptionId`, `confidence`, `tier`, `basis`, `libraryVersion`.
 
-`libraryVersion` 形如 `mimir-seed@0.2.0+A-promotions:1`，可直接追溯推荐是否受晋升知识影响。
+`libraryVersion` looks like `mimir-seed@0.2.0+A-promotions:1`, allowing direct tracing of whether a recommendation is influenced by promoted knowledge.
 
-Heimdall 在生成决策节点后调用该服务，把结果写入：
+Heimdall calls this service after generating a decision node and writes the result into:
 
 ```ts
 interface DecisionNode {
@@ -140,32 +146,32 @@ interface DecisionNode {
 }
 ```
 
-Mimir 未挂载或调用失败时，门禁照常工作，不产生推荐。
+When Mimir is not mounted or the call fails, the gate works as usual and no recommendation is produced.
 
-## 结构化检索
+## Structured search
 
-`mimir_search_traces` 的过滤条件全部 AND：
+All filters of `mimir_search_traces` are ANDed:
 
-| 参数 | 语义 |
+| Parameter | Semantics |
 |---|---|
-| `text` | 在 symptom / rootCause / countermeasure / evidence 中做大小写不敏感子串匹配 |
-| `stage` / `field` / `code` | 按 `deriveTarget` 的确定性映射匹配；无目标的留痕不会命中 |
-| `executor` / `tool` | 精确匹配 `refs.executor` / `refs.tool` |
+| `text` | Case-insensitive substring match across symptom / rootCause / countermeasure / evidence |
+| `stage` / `field` / `code` | Matched via `deriveTarget`'s deterministic mapping; traces without a target do not match |
+| `executor` / `tool` | Exact match on `refs.executor` / `refs.tool` |
 
-命中记录会附带 `target: { stage, field, code }`，与晋升扫描共用同一套映射，避免“检索看到的分类”和“晋升使用的分类”不一致。`scanned` 始终是实际扫描的 JSONL 行数，便于发现损坏行。
+Matched records carry `target: { stage, field, code }`, sharing the same mapping as promotion scanning, so that "the classification seen in search" and "the classification used for promotion" cannot diverge. `scanned` is always the number of JSONL lines actually scanned, making corrupted lines easier to spot.
 
-画布留痕的目标推导：带 `refs.action` 的记录优先使用 `refs.field`，否则回退到 `unresolved:<field>` 证据；因此 Kvasir 的 `decision-resolved` 记录会映射为 `CANVAS_DECISION_RESOLVED`（`refs.action` 中的连字符归一为下划线），可按 `stage` / `field` 精确检索并参与晋升扫描。调试留痕同理：`debug-confirmed` 记录带 `refs.field=debug.confirmed`，映射为 `CANVAS_DEBUG_CONFIRMED`（`stage=debug`），可用 `field=debug.confirmed` 精确检索。
+Canvas trace target derivation: records with `refs.action` use `refs.field` first, otherwise fall back to the `unresolved:<field>` evidence; therefore Kvasir's `decision-resolved` records map to `CANVAS_DECISION_RESOLVED` (hyphens in `refs.action` are normalized to underscores), can be searched precisely by `stage` / `field`, and participate in promotion scanning. The same holds for debug traces: `debug-confirmed` records carry `refs.field=debug.confirmed` and map to `CANVAS_DEBUG_CONFIRMED` (`stage=debug`), searchable precisely with `field=debug.confirmed`.
 
-## 知识飞轮度量
+## Knowledge flywheel metrics
 
-`mimir_recommendation_stats`（版本 `hermod-recommendation-stats@0.1.0`）只统计**同时记录了推荐与实际选择**的 `decision-resolved` 留痕：
+`mimir_recommendation_stats` (version `hermod-recommendation-stats@0.1.0`) counts only `decision-resolved` traces that record **both the recommendation and the actual choice**:
 
-- Kvasir 在决策节点带推荐时写入 `refs.recommendedOptionId` 与 `refs.recommendationTier`；`refs.optionId` 是工程师实际选择。
-- 输出 `totals{recommended, adopted, deviated, adoptionRate, deviationRate}`、`byTier[]`、`targets[]`（按 `stage/field/code` 聚合，含 `chosenOptions`、`divergent`、`firstSeenAt/lastSeenAt`、`ageDays`、`stale`）、最近 `deviations[]` 与 `staleTargets` / `divergentTargets` 计数。
-- `staleDays` 默认 30；测试可注入 `now`，生产使用当前时间。度量纯读取 trace 文件，不写晋升库、不改变推荐权重。
-- `divergent` 表示同一目标出现过多种选择，`stale` 表示距最后一次出现已超过阈值；二者只作为人工复核线索，不会自动改写 S/A 知识。
+- When a decision node carries a recommendation, Kvasir writes `refs.recommendedOptionId` and `refs.recommendationTier`; `refs.optionId` is the engineer's actual choice.
+- Outputs `totals{recommended, adopted, deviated, adoptionRate, deviationRate}`, `byTier[]`, `targets[]` (aggregated by `stage/field/code`, including `chosenOptions`, `divergent`, `firstSeenAt/lastSeenAt`, `ageDays`, `stale`), the most recent `deviations[]`, and `staleTargets` / `divergentTargets` counts.
+- `staleDays` defaults to 30; tests can inject `now`, while production uses the current time. Metrics only read trace files, without writing to the promotion store or changing recommendation weights.
+- `divergent` means multiple choices have appeared for the same target; `stale` means more than the threshold has elapsed since its last occurrence; both are only clues for human review and never automatically rewrite S/A knowledge.
 
-## 服务契约
+## Service contract
 
 ```ts
 interface RecommendationRequest {
@@ -212,18 +218,18 @@ interface RecommendationStats {
 }
 ```
 
-## 配置
+## Configuration
 
-| 字段 | 默认值 | 说明 |
+| Field | Default | Description |
 |---|---|---|
-| `knowledgePath` | 包内 `knowledge/seed.json` | 策展 S/A 知识文件 |
-| `tracePaths` | `$DSH_HOME/kvasir-traces.jsonl`（无则 `.hermod/kvasir-traces.jsonl`） | 只读检索的 Kvasir 文件 |
-| `maxTraceRecords` | `200` | 单次检索上限 |
-| `promotionPath` | `$DSH_HOME/mimir-promotions.json`（无则 `.hermod/mimir-promotions.json`） | 晋升存储文件 |
-| `minOccurrences` | `3` | 晋升所需最少 B 级出现次数 |
-| `minDistinctDays` | `1` | 晋升所需最少跨天数 |
+| `knowledgePath` | `knowledge/seed.json` inside the package | Curated S/A knowledge file |
+| `tracePaths` | `$DSH_HOME/kvasir-traces.jsonl` (`.hermod/kvasir-traces.jsonl` if absent) | Kvasir file for read-only search |
+| `maxTraceRecords` | `200` | Per-search limit |
+| `promotionPath` | `$DSH_HOME/mimir-promotions.json` (`.hermod/mimir-promotions.json` if absent) | Promotion storage file |
+| `minOccurrences` | `3` | Minimum B-tier occurrences required for promotion |
+| `minDistinctDays` | `1` | Minimum distinct days required for promotion |
 
-## 开发
+## Development
 
 ```sh
 cd dsh-hermod-mimir
@@ -233,9 +239,9 @@ pnpm test
 pnpm build
 ```
 
-测试覆盖：S/A 推荐、选项不匹配、未知字段、B 级全文/结构化检索（stage/field/code/executor/tool 及 AND 组合）、`promotionRequired`、统计、非法知识文件、只读工具的 DSH 执行链路，3 次重复失败 → 候选 → P（不可推荐）→ 幂等 → 批准 A（可推荐）→ 拒绝 Rejected、阈值不足与无目标组跳过、low/medium/high 证据强度分档，四个晋升工具的 DSH 执行链路，以及模拟报价的确定性、五种场景、价格场景可比与非法入参拒绝（19 个测试）。
+Test coverage: S/A recommendation, option mismatch, unknown fields, B-tier full-text/structured search (stage/field/code/executor/tool and AND combinations), `promotionRequired`, statistics, invalid knowledge files, DSH execution paths of read-only tools, 3 repeated failures → candidate → P (not recommendable) → idempotent → approved A (recommendable) → rejected Rejected, skipped groups for insufficient thresholds and missing targets, low/medium/high evidence strength tiers, DSH execution paths of the four promotion tools, plus determinism of simulated quotes, the five scenarios, price-scenario comparability and rejection of invalid inputs (19 tests).
 
-## 本地挂载到 DSH
+## Mounting locally into DSH
 
 ```yaml
 - insert:
@@ -247,18 +253,18 @@ pnpm build
         promotionPath: '/tmp/dsh-test/mimir-promotions.json'
 ```
 
-## 已验证的跨插件链路
+## Verified cross-plugin chain
 
-真实 DSH 进程（`dsh@0.2.2-rc.5`）中：
+In a real DSH process (`dsh@0.2.2-rc.5`):
 
-- M4-A：Heimdall 阻断 `sourcing` → Mimir 为 `powerBudget` 返回 `manual_supply`（tier A）；Kvasir 写入 6 条 B 级留痕 → Mimir 检索到 `KICAD_MISSING` 并标记 `promotionRequired=true`。
-- M4-B1：空知识库 + 3 条跨天 `KICAD_MISSING` 留痕 → `mimir_promotion_candidates` 返回 `electrical.netlist:KICAD_MISSING`（3 次 / 3 天）→ 晋升为 P 后推荐仍 `found=false` → 人工批准为 A → 推荐 `found=true`、tier A、`libraryVersion=b1-e2e@0.1.0+A-promotions:1` → Heimdall 的 `electrical` 决策节点自动带上同一推荐；晋升文件落盘符合 `mimir-promotions@1`。
-- M5-A：同一条留痕分别按 `code=KICAD_MISSING`、`stage=electrical`、`field=netlist`、`tool=thor_export_step` 精确命中，`executor=magni` 与冲突组合返回 0；命中记录附带一致的 `target`，晋升候选 `confidence=medium` 且 `basis` 写明证据强度规则。
-- M19-B1：真实 DSH 中画布绑定 ESP32-S3（数量 1000）后调用 `canvas.quotes.refresh`，`shortage` 返回库存 500、交期 45 天、单价 22.12，BOM 风险为 `INSUFFICIENT_STOCK` + `LONG_LEAD_TIME`；`normal` 返回库存 2484、交期 6 天，风险清空；`price-spike` 单价 55.29（3×）；`no-offer` 返回空报价并触发 `NO_OFFER`。
+- M4-A: Heimdall blocks `sourcing` → Mimir returns `manual_supply` (tier A) for `powerBudget`; Kvasir writes 6 B-tier traces → Mimir finds `KICAD_MISSING` and marks it `promotionRequired=true`.
+- M4-B1: empty knowledge base + 3 `KICAD_MISSING` traces spanning days → `mimir_promotion_candidates` returns `electrical.netlist:KICAD_MISSING` (3 occurrences / 3 days) → after promotion to P the recommendation is still `found=false` → human approval to A → recommendation `found=true`, tier A, `libraryVersion=b1-e2e@0.1.0+A-promotions:1` → Heimdall's `electrical` decision node automatically carries the same recommendation; the promotion file on disk conforms to `mimir-promotions@1`.
+- M5-A: the same trace matches precisely via `code=KICAD_MISSING`, `stage=electrical`, `field=netlist` and `tool=thor_export_step`, while `executor=magni` and conflicting combinations return 0; matched records carry a consistent `target`, and the promotion candidate has `confidence=medium` with `basis` stating the evidence strength rule.
+- M19-B1: in a real DSH, after the canvas binds ESP32-S3 (quantity 1000) and calls `canvas.quotes.refresh`, `shortage` returns stock 500, lead time 45 days, unit price 22.12, with BOM risks `INSUFFICIENT_STOCK` + `LONG_LEAD_TIME`; `normal` returns stock 2484, lead time 6 days, with risks cleared; `price-spike` unit price 55.29 (3×); `no-offer` returns empty quotes and triggers `NO_OFFER`.
 
-## 后续
+## Next steps
 
-- 晋升候选加入工具链成功/失败组合的交叉证据（当前只按失败留痕统计）；
-- 将 S/A 知识与晋升记录迁移到可版本化的知识包；
-- 立创 Open API 适配器：凭证仅从环境变量读取，服务端调用、缓存与脱敏，接口与模拟器一致；
-- 真实 KiCad/CadQuery 工具链接入后，用真实错误码扩充映射表。
+- Add cross-evidence of toolchain success/failure combinations to promotion candidates (currently only failure traces are counted);
+- Migrate S/A knowledge and promotion records into a versionable knowledge package;
+- LCSC Open API adapter: credentials read only from environment variables, server-side calls, caching and redaction, with the same interface as the simulator;
+- Once the real KiCad/CadQuery toolchain is integrated, expand the mapping table with real error codes.
